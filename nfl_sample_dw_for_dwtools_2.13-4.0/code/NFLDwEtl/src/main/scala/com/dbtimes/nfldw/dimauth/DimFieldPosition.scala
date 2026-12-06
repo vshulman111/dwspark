@@ -28,11 +28,11 @@ class DimFieldPosition(dimName: String) extends Dim(dimName) {
   override def loadDim(stgSrcView: String): Option[DataFrame] = {
     val sqlStgSource = if (stgSrcView == "PlayByPlay") {
       s"""| SELECT DISTINCT
-         |   IFNULL( CAST( Down				        AS STRING ), '' )			 AS Down,
-         |   IFNULL( CAST( YardLine			      AS STRING ), '' )		   AS YardLine,
-         |   IFNULL( CAST( RushDirection		  AS STRING ), '' )	     AS RushDirection,
-         |   IFNULL( CAST( YardLineFixed		  AS STRING ), '' )	     AS YardLineFixed,
-         |   IFNULL( CAST( YardLineDirection	AS STRING ), '' )      AS YardLineDirection
+         |   IFNULL( CAST( down				        AS STRING ), '' )			 AS Down,
+         |   IFNULL( CAST( yrdln  			      AS STRING ), '' )		   AS YardLine,
+         |   IFNULL( CAST( run_location 		  AS STRING ), '' )	     AS RushDirection,
+         |   IFNULL( CAST( yardline_100 		  AS STRING ), '' )	     AS YardLineFixed,
+         |   IFNULL( CAST( side_of_field    	AS STRING ), '' )      AS YardLineDirection
          | FROM $stgSrcView """.stripMargin
     }
     else

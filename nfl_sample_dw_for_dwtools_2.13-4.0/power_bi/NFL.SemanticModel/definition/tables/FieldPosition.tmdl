@@ -1,0 +1,77 @@
+table FieldPosition
+	lineageTag: 1d91cd5c-8725-4d0b-894f-0bf12fafa9b7
+
+	column FieldPositionKey
+		dataType: int64
+		isHidden
+		isNullable: false
+		formatString: 0
+		lineageTag: 9b062b0b-b38f-4ad1-a780-102320f4de4c
+		summarizeBy: none
+		sourceColumn: FieldPositionKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column Down
+		dataType: string
+		lineageTag: 621d2bcb-6820-4836-a424-e89399e900ba
+		summarizeBy: none
+		sourceColumn: Down
+
+		annotation SummarizationSetBy = Automatic
+
+	column YardLine
+		dataType: string
+		lineageTag: 9254da43-454c-4645-8972-ef2b0efbba59
+		summarizeBy: none
+		sourceColumn: YardLine
+
+		annotation SummarizationSetBy = Automatic
+
+	column RushDirection
+		dataType: string
+		lineageTag: 34a8b671-d3c3-417a-97f0-cf22ca5e1281
+		summarizeBy: none
+		sourceColumn: RushDirection
+
+		annotation SummarizationSetBy = Automatic
+
+	column YardLineFixed
+		dataType: string
+		lineageTag: fc1003c8-b1df-4909-9478-2a56d8c70d2b
+		summarizeBy: none
+		sourceColumn: YardLineFixed
+
+		annotation SummarizationSetBy = Automatic
+
+	column YardLineDirection
+		dataType: string
+		lineageTag: 4e5a1e23-522e-44af-a5ec-867eb031f8fa
+		summarizeBy: none
+		sourceColumn: YardLineDirection
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FieldPosition = m
+		mode: import
+		source =
+				let
+				    Source = Folder.Files(DMTablesParentDir & "DimFieldPosition"),
+				    DataFiles = Table.SelectRows(Source, each
+				        Text.EndsWith([Name], ".parquet")
+				        and not Text.StartsWith([Name], "_")
+				        and not Text.StartsWith([Name], ".")),
+				    Parsed = Table.AddColumn(DataFiles, "Data", each Parquet.Document([Content])),
+				    Combined = Table.Combine(Parsed[Data]),
+				    FirstFileColumns = Table.ColumnNames(Parsed[Data]{0}),
+				    Ordered = Table.ReorderColumns(Combined, FirstFileColumns, MissingField.Ignore),
+				    Trimmed = Table.RemoveColumns(Ordered, {"CompoundKey", "TypeOneColumnsHash", "TypeTwoColumnsHash", "SourceSystem", "LoadEffectiveDate", "CreatedOn", "CreatedBy", "StartDate", "EndDate", "MostRecentIndicator", "UpdatedOn", "UpdatedBy" }, MissingField.Ignore)
+				in
+				    Trimmed
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

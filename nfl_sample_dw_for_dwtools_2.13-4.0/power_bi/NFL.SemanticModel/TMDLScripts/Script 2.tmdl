@@ -1,0 +1,16 @@
+createOrReplace
+
+	ref table FactPlays
+
+		column 'Score Src'
+			dataType: double
+			isHidden
+			formatString: 0
+			lineageTag: e597b86b-a58e-4a37-a836-e77f91fcb5ce
+			summarizeBy: sum
+			sourceColumn: Score Src
+
+			changedProperty = IsHidden
+
+			annotation SummarizationSetBy = Automatic
+

@@ -1,0 +1,12 @@
+createOrReplace
+
+	ref table DimTeam
+
+		column Team
+			dataType: string
+			lineageTag: 4c3c0322-859d-4720-940c-aff63e00d285
+			summarizeBy: none
+			sourceColumn: Team
+
+			annotation SummarizationSetBy = Automatic
+

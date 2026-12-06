@@ -1,0 +1,96 @@
+table Team
+	lineageTag: bd965f17-4b42-4919-8e8c-56db72976c8d
+
+	column TeamKey
+		dataType: int64
+		isHidden
+		isNullable: false
+		formatString: 0
+		lineageTag: 9553bc15-c905-4549-a7fd-90f5295e0027
+		summarizeBy: none
+		sourceColumn: TeamKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column TeamOriginalName
+		dataType: string
+		lineageTag: f459ee1e-feba-4ac9-9546-9aa713ca1a58
+		summarizeBy: none
+		sourceColumn: TeamOriginalName
+
+		annotation SummarizationSetBy = Automatic
+
+	column Team
+		dataType: string
+		lineageTag: 4c3c0322-859d-4720-940c-aff63e00d285
+		summarizeBy: none
+		sourceColumn: Team
+
+		annotation SummarizationSetBy = Automatic
+
+	column TeamAbbrev
+		dataType: string
+		lineageTag: c87bf5bb-e2da-4bbc-b195-4f3ec76ce22f
+		summarizeBy: none
+		sourceColumn: TeamAbbrev
+
+		annotation SummarizationSetBy = Automatic
+
+	column TeamConference
+		dataType: string
+		isHidden
+		lineageTag: a57d2ac6-b9f9-41a7-bd1a-68496ea396d0
+		summarizeBy: none
+		sourceColumn: TeamConference
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column HistTeamName
+		dataType: string
+		isHidden
+		lineageTag: 47204827-05d6-4ec9-851b-fee54ee30ed9
+		summarizeBy: none
+		sourceColumn: HistTeamName
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column HistTeamAbbrevName
+		dataType: string
+		isHidden
+		lineageTag: 528595ce-993d-47d7-8e75-cadd40dbdca2
+		summarizeBy: none
+		sourceColumn: HistTeamAbbrevName
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Team = m
+		mode: import
+		source =
+				let
+				    Source = Folder.Files(DMTablesParentDir & "DimTeam"),
+				    DataFiles = Table.SelectRows(Source, each
+				        Text.EndsWith([Name], ".parquet")
+				        and not Text.StartsWith([Name], "_")
+				        and not Text.StartsWith([Name], ".")),
+				    Parsed = Table.AddColumn(DataFiles, "Data", each Parquet.Document([Content])),
+				    Combined = Table.Combine(Parsed[Data]),
+				    FirstFileColumns = Table.ColumnNames(Parsed[Data]{0}),
+				    Ordered = Table.ReorderColumns(Combined, FirstFileColumns, MissingField.Ignore),
+				    Trimmed = Table.RemoveColumns(Ordered, {"CompoundKey", "TypeOneColumnsHash", "TypeTwoColumnsHash", "SourceSystem", "LoadEffectiveDate", "CreatedOn", "CreatedBy", "StartDate", "EndDate", "MostRecentIndicator", "UpdatedOn", "UpdatedBy" }, MissingField.Ignore),
+				    #"Removed Other Columns" = Table.SelectColumns(Trimmed,{"TeamKey", "TeamOriginalName", "TeamName", "TeamAbbrevName", "TeamConference", "HistTeamName", "HistTeamAbbrevName"}),
+				    #"Renamed Columns" = Table.RenameColumns(#"Removed Other Columns",{{"TeamName", "Team"}, {"TeamAbbrevName", "TeamAbbrev"}, {"TeamOriginalName", "TeamOriginalName"}})
+				in
+				    #"Renamed Columns"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

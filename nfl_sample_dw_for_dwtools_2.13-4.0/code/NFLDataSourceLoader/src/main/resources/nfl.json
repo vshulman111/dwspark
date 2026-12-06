@@ -1,12 +1,5 @@
 {
-  "$schema": "https://www.dbtimes.com/dwtools_2.13-4.0-1.1.0/sourceloader-config-schema.json",
-  "sparkParams":
-  {
-    "spark.app.name": "NFL Data Source Loader",
-    "spark.master": "local",
-    "spark.driver.host": "localhost",
-    "__spark.sql.session.timeZone": "UTC"
-  },
+  "$schema": "https://www.dbtimes.com/dwtools_2.13-4.0-1.1.1/sourceloader-config-schema.json",
   "sourceLoad":
   {
     "loadActions":
@@ -104,11 +97,15 @@
         },
         "fileSource": {
           "fileSystemLocation": {
-            "dir": "C:\\dwspark\\nfl_sample_dw_for_dwtools_2.13-4.0\\source_data\\from_nflsavant.com",
-            "namePattern": "pbp-(?<effectiveDate>(?<year>20[0-9][0-9]))\\.csv"
+            "dir": "C:\\dwspark\\nfl_sample_dw_for_dwtools_2.13-4.0\\source_data\\from_nflverse",
+            "namePattern": "play_by_play_(?<effectiveDate>(?<year>(1999|20[0-9][0-9])))\\.csv"
           },
           "csv": {
-            "header": true
+            "mode": "PERMISSIVE",
+            "header" : true,
+            "inferSchema": true,
+            "quote": "\"",
+            "escape": "\""
           },
           "processedFilesDir": "C:\\dwspark\\nfl_sample_dw_for_dwtools_2.13-4.0\\source_data\\processed\\"
         },
@@ -120,52 +117,13 @@
         },
         "schema" :
         [
-          { "colName" : "GameId","colType" : "Integer" },
-          { "colName" : "GameDate", "colType" : "Date" },
-          { "colName" : "Quarter", "colType" : "Integer" },
-          { "colName" : "Minute", "colType" : "Integer" },
-          { "colName" : "Second", "colType" : "Integer" },
-          { "colName" : "OffenseTeam", "colType" : "String" },
-          { "colName" : "DefenseTeam", "colType" : "String" },
-          { "colName" : "Down", "colType" : "Integer" },
-          { "colName" : "ToGo", "colType" : "Integer" },
-          { "colName" : "YardLine", "colType" : "Integer" },
-          { "colName" : "_c10", "colType" : "String" },
-          { "colName" : "SeriesFirstDown", "colType" : "Integer" },
-          { "colName" : "_c12", "colType" : "String" },
-          { "colName" : "NextScore", "colType" : "Integer" },
-          { "colName" : "Description", "colType" : "String" },
-          { "colName" : "TeamWin", "colType" : "String" },
-          { "colName" : "_c16", "colType" : "String" },
-          { "colName" : "_c17", "colType" : "String" },
-          { "colName" : "SeasonYear", "colType" : "Integer" },
-          { "colName" : "Yards", "colType" : "Integer" },
-          { "colName" : "Formation", "colType" : "String" },
-          { "colName" : "PlayType", "colType" : "String" },
-          { "colName" : "IsRush", "colType" : "String" },
-          { "colName" : "IsPass", "colType" : "String" },
-          { "colName" : "IsIncomplete", "colType" : "String" },
-          { "colName" : "IsTouchdown", "colType" : "Integer" },
-          { "colName" : "PassType", "colType" : "String" },
-          { "colName" : "IsSack", "colType" : "String" },
-          { "colName" : "IsChallenge", "colType" : "Integer" },
-          { "colName" : "IsChallengeReversed", "colType" : "String" },
-          { "colName" : "Challenger", "colType" : "Integer" },
-          { "colName" : "IsMeasurement", "colType" : "Integer" },
-          { "colName" : "IsInterception", "colType" : "Integer" },
-          { "colName" : "IsFumble", "colType" : "Integer" },
-          { "colName" : "IsPenalty", "colType" : "Integer" },
-          { "colName" : "IsTwoPointConversion", "colType" : "Integer" },
-          { "colName" : "IsTwoPointConversionSuccessful", "colType" : "Integer" },
-          { "colName" : "RushDirection", "colType" : "String" },
-          { "colName" : "YardLineFixed", "colType" : "Integer" },
-          { "colName" : "YardLineDirection", "colType" : "String" },
-          { "colName" : "IsPenaltyAccepted", "colType" : "String" },
-          { "colName" : "PenaltyTeam", "colType" : "String" },
-          { "colName" : "IsNoPlay", "colType" : "String" },
-          { "colName" : "PenaltyType", "colType" : "String" },
-          { "colName" : "PenaltyYards", "colType" : "String" }
-        ]
+          { "colName" : "start_time","colType" : "Timestamp", "formats": [ "M/d/yy, HH:mm:ss", "M/d/yy, 24:13:02", "M/d/yy, 24:13:04" ] }
+        ],
+        "schemaEvolution": {
+          "columnTypeChange": {
+            "isAllow": true
+          }
+        }
       }
     ]
   }

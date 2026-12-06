@@ -37,55 +37,50 @@ class BridgeTeamsPlays(factName: String) extends FactsNFL(factName) {
            |AS
            |		(
            |			SELECT	*,
-           |					OffenseTeam		AS TeamAbbrev,
+           |					posteam		AS TeamAbbrev,
            |					'${DwNFL.teamRoleOffense}'	AS TeamRole
            |			FROM $stgSrcView
-           |			WHERE	SeasonYear = udfSeasonYear( CAST( '$effDateYYYY_MM_DD' AS DATE) )
-           |					AND OffenseTeam IS NOT NULL
-           |					AND PlayType != 'TIMEOUT'		-- All teams are defense for timeout, so looks like need to exclude timeout, since the team is determined from Description
+           |			WHERE	season = udfSeasonYear( CAST( '$effDateYYYY_MM_DD' AS DATE) )
+           |					AND posteam IS NOT NULL
            |			UNION ALL
            |			SELECT	*,
-           |					DefenseTeam		AS TeamAbbrev,
+           |					defteam		AS TeamAbbrev,
            |					'${DwNFL.teamRoleDefense}'	AS TeamRole
            |			FROM $stgSrcView
-           |			WHERE	SeasonYear = udfSeasonYear( CAST( '$effDateYYYY_MM_DD' AS DATE) )
-           |					AND DefenseTeam IS NOT NULL
-           |					AND PlayType != 'TIMEOUT'		-- All teams are defense for timeout, so looks like need to exclude timeout, since the team is determined from Description
+           |			WHERE	season = udfSeasonYear( CAST( '$effDateYYYY_MM_DD' AS DATE) )
+           |					AND defteam IS NOT NULL
            |			UNION ALL
            |			SELECT	*,
-           |					PenaltyTeam		         AS TeamAbbrev,
+           |					penalty_team		         AS TeamAbbrev,
            |					'${DwNFL.teamRolePenalty}'	AS TeamRole
            |			FROM $stgSrcView
-           |			WHERE	SeasonYear = udfSeasonYear( CAST( '$effDateYYYY_MM_DD' AS DATE) )
-           |					AND PenaltyTeam IS NOT NULL
+           |			WHERE	season = udfSeasonYear( CAST( '$effDateYYYY_MM_DD' AS DATE) )
+           |					AND penalty_team IS NOT NULL
            |			UNION ALL
            |			SELECT	*,
-           |					RTRIM( SUBSTRING( Description, INSTR( 'BY ', Description ) + 3, 3 ) )	AS TeamAbbrev,
+           |					timeout_team	AS TeamAbbrev,
            |					'${DwNFL.teamRoleTimeout}'	AS TeamRole
            |			FROM $stgSrcView
-           |			WHERE	SeasonYear = udfSeasonYear( CAST( '$effDateYYYY_MM_DD' AS DATE) )
-           |					AND PlayType = 'TIMEOUT'
-           |         AND INSTR( 'BY ', Description ) > 0   -- this will exclude timeouts not called by a team, e.g., this one TIMEOUT AT 07:46. INJURY TO OFFICIAL. in game 2015110104
+           |			WHERE	season = udfSeasonYear( CAST( '$effDateYYYY_MM_DD' AS DATE) )
+           |          AND timeout_team IS NOT NULL
            |		)
            |SELECT
-					|		-- SeasonYear																																	    AS SeasonYear,  -- This is partitioning column. Create Bridge without it
+					|		season    																																	    AS SeasonYear,  -- This is partitioning column. Cannot create Bridge without it as the whole table will be replaced when new data is added
 					|		"$stgSrcView"																																AS DataSourceId,
-					|	  CAST( GameId AS STRING )																										    AS GameId,
-					|		CAST( GameDate AS DATE )																										    AS PlayDate,
+					|	  CAST( old_game_id AS STRING )																							      AS GameId,
+					|		CAST( game_date AS DATE )																										    AS PlayDate,
            |		TeamAbbrev					                                                            AS TeamAbbrevName	,
            |		TeamRole					                                                              AS TeamRole		,
-					|   IFNULL( Formation				, '' )																									AS Formation		,
-					|   IFNULL( PlayType			, '' )																										AS PlayType		,
-					|   IFNULL( PassType		, '' )	 																										AS PassType		,
-					|   IFNULL( PenaltyType		, '' )																										AS PenaltyType	,
-					|   IFNULL( CAST( Down				      AS STRING ), '' )																											AS Down				,
-					|   IFNULL( CAST( YardLine			    AS STRING ), '' )																										AS YardLine		,
-					|   IFNULL( CAST( RushDirection		  AS STRING ), '' )																									AS RushDirection		,
-					|   IFNULL( CAST( YardLineFixed		  AS STRING ), '' )																									AS YardLineFixed		,
-					|   IFNULL( CAST( YardLineDirection	AS STRING ), '' )																								AS YardLineDirection,
-					|   IFNULL( CAST( Quarter           AS STRING ), '' )																														AS Quarter,
-					|   IFNULL( CAST( Minute            AS STRING ), '' ) 																														AS Minute,
-					|   IFNULL( CAST( Second            AS STRING ), '' )																														AS Second
+           |  IFNULL( play_type			, '' )                                                    AS PlayType    ,
+           |  IFNULL( penalty_type		, '' )                                                  AS PenaltyType  ,
+           |  IFNULL( CAST( down				        AS STRING ), '' )			                        AS Down,
+           |  IFNULL( CAST( yrdln  			      AS STRING ), '' )		                            AS YardLine,
+           |  IFNULL( CAST( run_location 		  AS STRING ), '' )	                              AS RushDirection,
+           |  IFNULL( CAST( yardline_100 		  AS STRING ), '' )	                              AS YardLineFixed,
+           |  IFNULL( CAST( side_of_field    	AS STRING ), '' )                               AS YardLineDirection,
+           |  IFNULL( CAST( qtr AS STRING), '' )                                                    AS Quarter,
+           |  IFNULL( CAST( CAST( FLOOR( quarter_seconds_remaining / 60 ) AS INT ) AS STRING), '' ) AS Minute,
+           |  IFNULL( CAST( CAST( ROUND( quarter_seconds_remaining % 60 ) AS INT ) AS STRING), '' ) AS Second
 					|FROM PlaysWithTeamAndRoles
 					|
 					| """.stripMargin

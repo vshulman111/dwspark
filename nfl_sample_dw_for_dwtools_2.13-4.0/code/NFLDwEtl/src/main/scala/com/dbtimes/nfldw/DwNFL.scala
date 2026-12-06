@@ -50,20 +50,28 @@ object DwNFL  extends LazyLogging {
   def main(args: Array[String]): Unit = {
 
     val configFileName = if (args.length >= 1) args(0) else throw new RuntimeException("""ERROR: Need to pass a parameter - configuration file name """)
-    // val appConfig = ConfigFactory.load(configFileName)
-    val appConfig = Utils.loadConfigAndApplyOverrides( configFileName, args.drop(1) )
+    val isFileInsideJar: Boolean = getClass.getClassLoader.getResource(configFileName) != null
 
-    // validate configuration
-    ModelObject.validateConfig(appConfig: Config)
+    val ( appConfig, spark ) = if ( isFileInsideJar ) {
+      val appConfigFromJarResorces = ConfigFactory.load(configFileName)
+      val sparkSessionBuilder = DwNFL.configureSparkSession(appConfigFromJarResorces)
+      val sparkFromResourceFile = sparkSessionBuilder.getOrCreate()
+      ( appConfigFromJarResorces, sparkFromResourceFile )
+    }
+    else {
+      // Try to load the file passed as external file
+        val sparkLaunchedExternally = SparkSession.builder().getOrCreate()
+        val appConfigFromExternalFile = Utils.loadConfigFromExternalFile(sparkLaunchedExternally, configFileName)
+        ( appConfigFromExternalFile, sparkLaunchedExternally )
+      }
 
-    val sparkSessionBuilder = DwNFL.configureSparkSession(appConfig)
-    val spark = sparkSessionBuilder.getOrCreate()
+    val appConfigWithOverrides = Utils.applyConfigOverrides( appConfig, args.drop(1) )
+    ModelObject.validateConfig(appConfigWithOverrides: Config)
 
     // Do initialization specific to a given DW
-    DwNFL.init(appConfig)
-
+    DwNFL.init(appConfigWithOverrides)
     // ETL process to build or update dimensions and fact tables
-    ModelObject.runEtl(appConfig )
+    ModelObject.runEtl(appConfigWithOverrides )
 
     if( Utils.isSparkRunningLocally() )
       spark.stop()

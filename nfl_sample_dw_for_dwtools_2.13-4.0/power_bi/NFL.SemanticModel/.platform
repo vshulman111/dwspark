@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "NFL"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "6e4e495f-4936-45db-95e2-5c1e2054b8fe"
+  }
+}

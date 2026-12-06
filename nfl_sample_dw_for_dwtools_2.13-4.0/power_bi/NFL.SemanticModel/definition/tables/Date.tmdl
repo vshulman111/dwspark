@@ -1,0 +1,162 @@
+table Date
+	lineageTag: c5952e1b-39de-459e-8cf8-6fc0f3a20199
+
+	column DateKey
+		dataType: int64
+		isHidden
+		isNullable: false
+		formatString: 0
+		lineageTag: 715bdfcc-17b3-4ff1-bd81-06674a1af27b
+		summarizeBy: none
+		sourceColumn: DateKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: Long Date
+		lineageTag: 17d0cf00-25ba-48aa-99a8-c047d89b70ca
+		summarizeBy: none
+		sourceColumn: Date
+
+		variation Variation
+			isDefault
+			relationship: d9021351-92b6-40a4-998a-89ccef3d1960
+			defaultHierarchy: LocalDateTable_4a871b7a-7a52-4029-841d-15313dc9b9ac.'Date Hierarchy'
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column DateDesc
+		dataType: string
+		isHidden
+		lineageTag: 2dc7d48f-820f-45c0-b1bb-9ddd262e5ab7
+		summarizeBy: none
+		sourceColumn: DateDesc
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthName
+		dataType: string
+		isHidden
+		lineageTag: 64897891-cf68-492c-8e33-08f0920e0fcd
+		summarizeBy: none
+		sourceColumn: MonthName
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c5f8c47a-f791-4515-ac8f-d28f62008423
+		summarizeBy: none
+		sourceColumn: Year
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column Quarter
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f5597f1f-1565-429d-ba38-5000ee60eb07
+		summarizeBy: none
+		sourceColumn: Quarter
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column QuarterDesc
+		dataType: string
+		isHidden
+		lineageTag: 87831ea4-b5fe-4e3d-a0a3-97ad45bfced1
+		summarizeBy: none
+		sourceColumn: QuarterDesc
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthNumber = MONTH ( 'Date'[Date] )
+		isHidden
+		formatString: 0
+		lineageTag: 9bd8f57f-cf49-4921-a736-219bc2ce569a
+		summarizeBy: sum
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month = FORMAT ( 'Date'[Date], "MMM yyyy" )
+		isHidden
+		lineageTag: d687ae11-933f-4ce2-a13c-2be28e3f7e6a
+		summarizeBy: none
+		sortByColumn: MonthNumber
+
+		changedProperty = SortByColumn
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column Day = FORMAT ( 'Date'[Date], "mmm dd, yyyy" )
+		isHidden
+		lineageTag: c0f56bd1-3f53-4971-8fc4-0eaf89f4271b
+		summarizeBy: none
+		sortByColumn: Date
+
+		changedProperty = SortByColumn
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	hierarchy GameDate
+		lineageTag: a514d08b-8513-433b-9581-172c0ce0107d
+
+		level Year
+			lineageTag: 2e0bce38-84e4-4749-9494-bb68cadbf32e
+			column: Year
+
+		level Month
+			lineageTag: 18654a19-60a8-46e3-8332-8ea29c8a51dd
+			column: Month
+
+		level Day
+			lineageTag: 0ff1c836-a07e-4442-bcd8-051a92547b13
+			column: Day
+
+	partition Date = m
+		mode: import
+		source =
+				let
+				    Source = Folder.Files(DMTablesParentDir & "DimDate"),
+				    DataFiles = Table.SelectRows(Source, each
+				        Text.EndsWith([Name], ".parquet")
+				        and not Text.StartsWith([Name], "_")
+				        and not Text.StartsWith([Name], ".")),
+				    Parsed = Table.AddColumn(DataFiles, "Data", each Parquet.Document([Content])),
+				    Combined = Table.Combine(Parsed[Data]),
+				    FirstFileColumns = Table.ColumnNames(Parsed[Data]{0}),
+				    Ordered = Table.ReorderColumns(Combined, FirstFileColumns, MissingField.Ignore),
+				    Trimmed = Table.RemoveColumns(Ordered, {"CompoundKey", "TypeOneColumnsHash", "TypeTwoColumnsHash", "SourceSystem", "LoadEffectiveDate", "CreatedOn", "CreatedBy", "StartDate", "EndDate", "MostRecentIndicator", "UpdatedOn", "UpdatedBy" }, MissingField.Ignore)
+				in
+				    Trimmed
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

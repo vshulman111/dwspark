@@ -27,10 +27,8 @@ class DimPlayType(dimName: String) extends Dim(dimName) {
   override def loadDim(stgSrcView: String): Option[DataFrame] = {
     val sqlStgSource = if (stgSrcView == "PlayByPlay") {
       """| SELECT DISTINCT
-         |   IFNULL( Formation				, '' )      AS Formation,
-         |   IFNULL( PlayType			, '' )          AS PlayType,
-         |   IFNULL( PassType		, '' )	          AS PassType,
-         |   IFNULL( PenaltyType		, '' )        AS PenaltyType
+         |   IFNULL( play_type			, '' )        AS PlayType,
+         |   IFNULL( penalty_type		, '' )        AS PenaltyType
          | FROM PlayByPlay """.stripMargin
     }
     else

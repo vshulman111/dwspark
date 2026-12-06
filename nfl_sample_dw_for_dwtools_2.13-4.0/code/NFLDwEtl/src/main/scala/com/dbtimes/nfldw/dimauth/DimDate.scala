@@ -29,7 +29,7 @@ import org.apache.spark.sql.SparkSession
  */
 class DimDate(dimName: String) extends Dim(dimName) {
 
-/*  override def loadDim(stgSrcView: String): Option[DataFrame] = {
+override def loadDim(stgSrcView: String): Option[DataFrame] = {
     val sqlStgSource
     =
       s"""| SELECT
@@ -39,50 +39,41 @@ class DimDate(dimName: String) extends Dim(dimName) {
           |   DATE_FORMAT($effDateColumnNameInDatesToProcess, 'MMM') AS MonthName,
           |   CAST( DATE_FORMAT($effDateColumnNameInDatesToProcess, 'yyyy') AS INT) AS Year,
           |   QUARTER($effDateColumnNameInDatesToProcess) AS Quarter,
-          |   CONCAT( 'Q', CAST( QUARTER($effDateColumnNameInDatesToProcess) AS STRING ) ) AS QuarterDesc,
-          |   CAST( IF( MONTH( $effDateColumnNameInDatesToProcess ) >= 8,
-          |     CONCAT( DATE_FORMAT($effDateColumnNameInDatesToProcess, 'yyyy'), '-01-01' ),
-          |     CONCAT( CAST( YEAR($effDateColumnNameInDatesToProcess) - 1 AS STRING), '-01-01' ) ) AS DATE ) AS SeasonYear,
-          |   IF( MONTH( $effDateColumnNameInDatesToProcess ) >= 8,
-          |     CONCAT( DATE_FORMAT($effDateColumnNameInDatesToProcess, 'yyyy'), '-', CAST( YEAR($effDateColumnNameInDatesToProcess) + 1 AS STRING ) ),
-          |     CONCAT( CAST( YEAR($effDateColumnNameInDatesToProcess) - 1 AS STRING), '-', DATE_FORMAT($effDateColumnNameInDatesToProcess, 'yyyy') ) ) AS SeasonDescription
+          |   CONCAT( 'Q', CAST( QUARTER($effDateColumnNameInDatesToProcess) AS STRING ) ) AS QuarterDesc
           | FROM $datesToProcessView """.stripMargin
 
     val spark = SparkSession.builder().getOrCreate()
     val dfStgSource = spark.sql(sqlStgSource)
 
     Some(dfStgSource)
-  }*/
-
-  override def loadDim(effDateYYYY_MM_DD: String, stgSrcView: String): Option[DataFrame] = {
-
-    val sqlStgSource
-    =
-      s"""| SELECT
-          |   CAST( DATE_FORMAT('$effDateYYYY_MM_DD', 'yyyyMMdd') AS INT) AS DateKey,
-          |   CAST( '$effDateYYYY_MM_DD' AS DATE) AS Date,
-          |   DATE_FORMAT('$effDateYYYY_MM_DD', 'yyyy-MM-dd') AS DateDesc,
-          |   DATE_FORMAT('$effDateYYYY_MM_DD', 'MMM') AS MonthName,
-          |   CAST( DATE_FORMAT('$effDateYYYY_MM_DD', 'yyyy') AS INT) AS Year,
-          |   QUARTER('$effDateYYYY_MM_DD') AS Quarter,
-          |   CONCAT( 'Q', CAST( QUARTER('$effDateYYYY_MM_DD') AS STRING ) ) AS QuarterDesc,
-          |   CAST( IF( MONTH( '$effDateYYYY_MM_DD' ) >= 8,
-          |     CONCAT( DATE_FORMAT('$effDateYYYY_MM_DD', 'yyyy'), '-01-01' ),
-          |     CONCAT( CAST( YEAR('$effDateYYYY_MM_DD') - 1 AS STRING), '-01-01' ) ) AS DATE ) AS SeasonYear,
-          |   IF( MONTH( '$effDateYYYY_MM_DD' ) >= 8,
-          |     CONCAT( DATE_FORMAT('$effDateYYYY_MM_DD', 'yyyy'), '-', CAST( YEAR('$effDateYYYY_MM_DD') + 1 AS STRING ) ),
-          |     CONCAT( CAST( YEAR('$effDateYYYY_MM_DD') - 1 AS STRING), '-', DATE_FORMAT('$effDateYYYY_MM_DD', 'yyyy') ) ) AS SeasonDescription
-           """.stripMargin
-    val spark = SparkSession.builder().getOrCreate()
-    val dfStgSource = spark.sql(sqlStgSource)
-
-    if (DwNFL.getIsDebug) {
-      dfStgSource.show(10);
-      dfStgSource.printSchema()
-    }
-
-    Some(dfStgSource)
   }
+
+  /*  Example of loading the same dimension one date at a time
+
+    override def loadDim(effDateYYYY_MM_DD: String, stgSrcView: String): Option[DataFrame] = {
+
+      val sqlStgSource
+      =
+        s"""| SELECT
+            |   CAST( DATE_FORMAT('$effDateYYYY_MM_DD', 'yyyyMMdd') AS INT) AS DateKey,
+            |   CAST( '$effDateYYYY_MM_DD' AS DATE) AS Date,
+            |   DATE_FORMAT('$effDateYYYY_MM_DD', 'yyyy-MM-dd') AS DateDesc,
+            |   DATE_FORMAT('$effDateYYYY_MM_DD', 'MMM') AS MonthName,
+            |   CAST( DATE_FORMAT('$effDateYYYY_MM_DD', 'yyyy') AS INT) AS Year,
+            |   QUARTER('$effDateYYYY_MM_DD') AS Quarter,
+            |   CONCAT( 'Q', CAST( QUARTER('$effDateYYYY_MM_DD') AS STRING ) ) AS QuarterDesc
+             """.stripMargin
+      val spark = SparkSession.builder().getOrCreate()
+      val dfStgSource = spark.sql(sqlStgSource)
+
+      if (DwNFL.getIsDebug) {
+        dfStgSource.show(10);
+        dfStgSource.printSchema()
+      }
+
+      Some(dfStgSource)
+    }
+  */
 
 /*  override def getCustomDatesToProcess(dfDatesToProcessBasedOnConfig: DataFrame): Option[DataFrame] = {
     // For DimTeans we need one date per  season

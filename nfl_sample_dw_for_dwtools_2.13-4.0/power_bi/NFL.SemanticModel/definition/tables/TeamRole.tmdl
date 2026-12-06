@@ -1,0 +1,44 @@
+table TeamRole
+	lineageTag: 991e9800-dfcd-415c-bc9e-ccf6eb548ce6
+
+	column TeamRoleKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5d018cee-e0a7-48d8-ba0a-94c41351852c
+		summarizeBy: none
+		sourceColumn: TeamRoleKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column TeamRole
+		dataType: string
+		lineageTag: 61cb74a0-fc4c-4d9c-bb30-3ea9af77f8ef
+		summarizeBy: none
+		sourceColumn: TeamRole
+
+		annotation SummarizationSetBy = Automatic
+
+	partition TeamRole = m
+		mode: import
+		source =
+				let
+				    Source = Folder.Files(DMTablesParentDir  & "DimTeamRole"),
+				    DataFiles = Table.SelectRows(Source, each
+				        Text.EndsWith([Name], ".parquet")
+				        and not Text.StartsWith([Name], "_")
+				        and not Text.StartsWith([Name], ".")),
+				    Parsed = Table.AddColumn(DataFiles, "Data", each Parquet.Document([Content])),
+				    Combined = Table.Combine(Parsed[Data]),
+				    FirstFileColumns = Table.ColumnNames(Parsed[Data]{0}),
+				    Ordered = Table.ReorderColumns(Combined, FirstFileColumns, MissingField.Ignore),
+				    Trimmed = Table.RemoveColumns(Ordered, {"CompoundKey", "TypeOneColumnsHash", "TypeTwoColumnsHash", "SourceSystem", "LoadEffectiveDate", "CreatedOn", "CreatedBy", "StartDate", "EndDate", "MostRecentIndicator", "UpdatedOn", "UpdatedBy" }, MissingField.Ignore)
+				in
+				    Trimmed
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

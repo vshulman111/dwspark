@@ -1,0 +1,61 @@
+table DataSource
+	lineageTag: 6b99175e-bd33-429a-8709-2c94269d53b3
+
+	column DataSourceKey
+		dataType: int64
+		isHidden
+		isNullable: false
+		formatString: 0
+		lineageTag: 2c424ff9-968a-4ec0-a0d4-e27de9ea9edf
+		summarizeBy: none
+		sourceColumn: DataSourceKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column DataSourceId
+		dataType: string
+		lineageTag: 5881043d-0a56-4027-859a-450b06fe2039
+		summarizeBy: none
+		sourceColumn: DataSourceId
+
+		annotation SummarizationSetBy = Automatic
+
+	column DataSourceDescription
+		dataType: string
+		lineageTag: 612b16c2-c038-41f0-94db-1b9deaa4ff4c
+		summarizeBy: none
+		sourceColumn: DataSourceDescription
+
+		annotation SummarizationSetBy = Automatic
+
+	column TransactionName
+		dataType: string
+		lineageTag: d37e476e-8cfd-4f7b-aaa5-0743c99f9cfc
+		summarizeBy: none
+		sourceColumn: TransactionName
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DataSource = m
+		mode: import
+		source =
+				let
+				    Source = Folder.Files(DMTablesParentDir & "DimDataSource"),
+				    DataFiles = Table.SelectRows(Source, each
+				        Text.EndsWith([Name], ".parquet")
+				        and not Text.StartsWith([Name], "_")
+				        and not Text.StartsWith([Name], ".")),
+				    Parsed = Table.AddColumn(DataFiles, "Data", each Parquet.Document([Content])),
+				    Combined = Table.Combine(Parsed[Data]),
+				    FirstFileColumns = Table.ColumnNames(Parsed[Data]{0}),
+				    Ordered = Table.ReorderColumns(Combined, FirstFileColumns, MissingField.Ignore),
+				    Trimmed = Table.RemoveColumns(Ordered, {"CompoundKey", "TypeOneColumnsHash", "TypeTwoColumnsHash", "SourceSystem", "LoadEffectiveDate", "CreatedOn", "CreatedBy", "StartDate", "EndDate", "MostRecentIndicator", "UpdatedOn", "UpdatedBy" }, MissingField.Ignore)
+				in
+				    Trimmed
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

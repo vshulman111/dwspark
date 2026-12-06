@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "NFL"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "ef77a3a9-8242-4f6f-87b7-17a6ede375cc"
+  }
+}

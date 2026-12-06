@@ -29,10 +29,12 @@ class DimGame(dimName: String) extends Dim(dimName) {
       val sqlPlayByPlay =
         """
           | SELECT
-          |  CAST( GameId AS STRING ) AS GameId,
-          |  MAX( CONCAT( OffenseTeam,'/',DefenseTeam ) ) AS GameTeams
+          |  CAST( old_game_id AS STRING ) AS GameId,
+          |  MAX( CONCAT( home_team,'/',away_team ) ) AS GameTeams,
+          |  MAX( season ) AS Season,
+          |  MAX( IF( season_type = 'REG', 'Regular', 'Post' ) ) AS SeasonType
           | FROM PlayByPlay
-          | GROUP BY GameId """.stripMargin
+          | GROUP BY old_game_id """.stripMargin
 
       DwNFL.etlLogger.info( s"sqlPlayByPlay:\n $sqlPlayByPlay" )
 

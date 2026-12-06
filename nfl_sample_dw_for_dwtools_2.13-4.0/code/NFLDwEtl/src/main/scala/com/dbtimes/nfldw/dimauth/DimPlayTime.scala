@@ -27,9 +27,9 @@ class DimPlayTime(dimName: String) extends Dim(dimName) {
   override def loadDim(stgSrcView: String): Option[DataFrame] = {
     val sqlStgSource = if (stgSrcView == "PlayByPlay") {
       """| SELECT DISTINCT
-         |   IFNULL( CAST( Quarter AS STRING), '' ) AS Quarter,
-         |   IFNULL( CAST( Minute AS STRING), '' )  AS Minute,
-         |   IFNULL( CAST( Second AS STRING), '' )  AS Second
+         |   IFNULL( CAST( qtr AS STRING), '' ) AS Quarter,
+         |   IFNULL( CAST( CAST( FLOOR( quarter_seconds_remaining / 60 ) AS INT ) AS STRING), '' )  AS Minute,
+         |   IFNULL( CAST( CAST( ROUND( quarter_seconds_remaining % 60 ) AS INT ) AS STRING), '' )  AS Second
          | FROM PlayByPlay """.stripMargin
     }
     else

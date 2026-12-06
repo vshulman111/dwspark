@@ -1,5 +1,5 @@
 {
-  "$schema": "https://www.dbtimes.com/dwtools_2.13-4.0-1.1.0/dwetl-config-schema.json",
+  "$schema": "https://www.dbtimes.com/dwtools_2.13-4.0-1.1.1/dwetl-config-schema.json",
   "isDebug": false,
   "dwEtl":
   {

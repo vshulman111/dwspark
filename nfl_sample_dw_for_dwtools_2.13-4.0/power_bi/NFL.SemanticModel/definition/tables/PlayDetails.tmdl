@@ -1,0 +1,132 @@
+table PlayDetails
+	lineageTag: 38bf5972-2820-4c0e-94cc-4f91d3856a81
+
+	column PlayDetailsKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6913e526-92f3-4d38-945f-a61a5218ab0a
+		summarizeBy: none
+		sourceColumn: PlayDetailsKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsRush
+		dataType: string
+		lineageTag: 7efb7926-cb67-4f79-8a2f-910f61f945bd
+		summarizeBy: none
+		sourceColumn: IsRush
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsPass
+		dataType: string
+		lineageTag: 11325301-6281-481a-a7b1-cbe516b3e5c7
+		summarizeBy: none
+		sourceColumn: IsPass
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsIncomplete
+		dataType: string
+		lineageTag: 58ab5215-675e-4b23-b575-7dc60dcd7d65
+		summarizeBy: none
+		sourceColumn: IsIncomplete
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsTouchdown
+		dataType: string
+		lineageTag: bb4e917a-8c3e-460c-8d3e-9ce82cc61a60
+		summarizeBy: none
+		sourceColumn: IsTouchdown
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsSack
+		dataType: string
+		lineageTag: 42dd7e54-b045-4717-bf88-9d418ad80aeb
+		summarizeBy: none
+		sourceColumn: IsSack
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsChallenge
+		dataType: string
+		lineageTag: f87a9ef8-0333-47fe-b1dd-4f5b0d31266f
+		summarizeBy: none
+		sourceColumn: IsChallenge
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsChallengeReversed
+		dataType: string
+		lineageTag: 9cb65f9d-fde8-40be-9987-f90fe3f70e94
+		summarizeBy: none
+		sourceColumn: IsChallengeReversed
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsInterception
+		dataType: string
+		lineageTag: b1ac3cb6-0897-4ac3-a291-abe32f2993ef
+		summarizeBy: none
+		sourceColumn: IsInterception
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsFumble
+		dataType: string
+		lineageTag: 749a0940-f36d-4d54-a2bb-fe90d1c34fb2
+		summarizeBy: none
+		sourceColumn: IsFumble
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsPenalty
+		dataType: string
+		lineageTag: 6c7304df-03d9-46d8-b9e8-964ce51eb5ed
+		summarizeBy: none
+		sourceColumn: IsPenalty
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsTwoPointConversion
+		dataType: string
+		lineageTag: 2b56bb9f-8009-427e-a9d2-508c1df64237
+		summarizeBy: none
+		sourceColumn: IsTwoPointConversion
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsTwoPointConversionSuccessful
+		dataType: string
+		lineageTag: c8749525-6664-4137-821c-975d4ca0552d
+		summarizeBy: none
+		sourceColumn: IsTwoPointConversionSuccessful
+
+		annotation SummarizationSetBy = Automatic
+
+	partition PlayDetails = m
+		mode: import
+		source =
+				let
+				    Source = Folder.Files(DMTablesParentDir  & "DimPlayDetails"),
+				    DataFiles = Table.SelectRows(Source, each
+				        Text.EndsWith([Name], ".parquet")
+				        and not Text.StartsWith([Name], "_")
+				        and not Text.StartsWith([Name], ".")),
+				    Parsed = Table.AddColumn(DataFiles, "Data", each Parquet.Document([Content])),
+				    Combined = Table.Combine(Parsed[Data]),
+				    FirstFileColumns = Table.ColumnNames(Parsed[Data]{0}),
+				    Ordered = Table.ReorderColumns(Combined, FirstFileColumns, MissingField.Ignore),
+				    Trimmed = Table.RemoveColumns(Ordered, {"CompoundKey", "TypeOneColumnsHash", "TypeTwoColumnsHash", "SourceSystem", "LoadEffectiveDate", "CreatedOn", "CreatedBy", "StartDate", "EndDate", "MostRecentIndicator", "UpdatedOn", "UpdatedBy" }, MissingField.Ignore)
+				in
+				    Trimmed
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

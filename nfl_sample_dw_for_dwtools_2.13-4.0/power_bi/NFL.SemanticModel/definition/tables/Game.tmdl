@@ -1,0 +1,69 @@
+table Game
+	lineageTag: 128e2577-ab32-4d9f-b963-e9075872941c
+
+	column GameKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9faad0c0-3279-419c-afb2-1768f600c1e1
+		summarizeBy: none
+		sourceColumn: GameKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column GameId
+		dataType: string
+		lineageTag: 632ae0cd-45f0-4cff-baf2-c5884fccd3b0
+		summarizeBy: none
+		sourceColumn: GameId
+
+		annotation SummarizationSetBy = Automatic
+
+	column GameTeams
+		dataType: string
+		lineageTag: ee0f3d29-e193-41ee-85de-3e5c55012001
+		summarizeBy: none
+		sourceColumn: GameTeams
+
+		annotation SummarizationSetBy = Automatic
+
+	column Season
+		dataType: int64
+		formatString: 0
+		lineageTag: 6b4d5254-72dd-4ab3-8f74-3cac626500cc
+		summarizeBy: none
+		sourceColumn: Season
+
+		annotation SummarizationSetBy = Automatic
+
+	column SeasonType
+		dataType: string
+		lineageTag: c5651086-c235-4654-9a13-afb87c24cd28
+		summarizeBy: none
+		sourceColumn: SeasonType
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Game = m
+		mode: import
+		source =
+				let
+				    Source = Folder.Files(DMTablesParentDir & "DimGame"),
+				    DataFiles = Table.SelectRows(Source, each
+				        Text.EndsWith([Name], ".parquet")
+				        and not Text.StartsWith([Name], "_")
+				        and not Text.StartsWith([Name], ".")),
+				    Parsed = Table.AddColumn(DataFiles, "Data", each Parquet.Document([Content])),
+				    Combined = Table.Combine(Parsed[Data]),
+				    FirstFileColumns = Table.ColumnNames(Parsed[Data]{0}),
+				    Ordered = Table.ReorderColumns(Combined, FirstFileColumns, MissingField.Ignore),
+				    Trimmed = Table.RemoveColumns(Ordered, {"CompoundKey", "TypeOneColumnsHash", "TypeTwoColumnsHash", "SourceSystem", "LoadEffectiveDate", "CreatedOn", "CreatedBy", "StartDate", "EndDate", "MostRecentIndicator", "UpdatedOn", "UpdatedBy" }, MissingField.Ignore)
+				in
+				    Trimmed
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

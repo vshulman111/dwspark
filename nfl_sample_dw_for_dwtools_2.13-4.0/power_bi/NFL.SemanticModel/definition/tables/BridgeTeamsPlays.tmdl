@@ -1,0 +1,145 @@
+table BridgeTeamsPlays
+	isHidden
+	lineageTag: 0cf4c89b-f2c9-45bc-8371-b7e66d1b996f
+
+	column DataSourceKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9490dcd9-16cf-462a-a985-21270cb80c5e
+		summarizeBy: count
+		sourceColumn: DataSourceKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column GameKey
+		dataType: int64
+		isHidden
+		isNullable: false
+		formatString: 0
+		lineageTag: c2654572-bea9-483c-a6fb-62ab08a07075
+		summarizeBy: count
+		sourceColumn: GameKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column PlayDateKey
+		dataType: int64
+		isHidden
+		isNullable: false
+		formatString: 0
+		lineageTag: 3b91fc71-532b-41bb-8f68-1cbf208423e1
+		summarizeBy: none
+		sourceColumn: PlayDateKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column TeamKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3b6356dc-500a-432d-b0a0-7a4bfe49d190
+		summarizeBy: none
+		sourceColumn: TeamKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column TeamRoleKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 77ae6e40-ae4f-440b-8bc4-fccbbd45e908
+		summarizeBy: none
+		sourceColumn: TeamRoleKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column PlayTypeKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a6d3404d-639d-4ec8-980e-af57c4a7627d
+		summarizeBy: none
+		sourceColumn: PlayTypeKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column FieldPositionKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 25cab461-e85a-46dd-8914-c134689be2bd
+		summarizeBy: count
+		sourceColumn: FieldPositionKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column PlayTimeKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 291c1d50-aceb-460f-b7cf-159b51e8be6d
+		summarizeBy: count
+		sourceColumn: PlayTimeKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column GroupKey
+		dataType: string
+		isHidden
+		lineageTag: a1f923f3-963f-4cc1-b753-2c8fbf5f7487
+		summarizeBy: none
+		sourceColumn: GroupKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	partition BridgeTeamsPlays = m
+		mode: import
+		source = ```
+				let
+				    Source = Folder.Files(DMTablesParentDir  & "BridgeTeamsPlays"),
+				    DataFiles = Table.SelectRows(Source, each
+				        Text.EndsWith([Name], ".parquet")
+				        and not Text.StartsWith([Name], "_")
+				        and not Text.StartsWith([Name], ".")),
+				    Parsed = Table.AddColumn(DataFiles, "Data", each Parquet.Document([Content])),
+				    Combined = Table.Combine(Parsed[Data]),
+				    FirstFileColumns = Table.ColumnNames(Parsed[Data]{0}),
+				    Ordered = Table.ReorderColumns(Combined, FirstFileColumns, MissingField.Ignore),
+				    Trimmed = Table.RemoveColumns(Ordered, {"CompoundKey", "TypeOneColumnsHash", "TypeTwoColumnsHash", "SourceSystem", "LoadEffectiveDate", "CreatedOn", "CreatedBy", "StartDate", "EndDate", "MostRecentIndicator", "UpdatedOn", "UpdatedBy" }, MissingField.Ignore),
+				    WithGroupKey = Table.AddColumn(Trimmed, "GroupKey", each
+				        Text.Combine({
+				        Text.From([DataSourceKey]), 
+				        Text.From([GameKey]), 
+				        Text.From([PlayDateKey]),
+				        Text.From([PlayTypeKey]), 
+				        Text.From([FieldPositionKey]), 
+				        Text.From([PlayTimeKey])}, "|"), type text)
+				in
+				    WithGroupKey
+				```
+
+	changedProperty = IsHidden
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

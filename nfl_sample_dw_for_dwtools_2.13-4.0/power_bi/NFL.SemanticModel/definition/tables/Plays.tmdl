@@ -1,0 +1,338 @@
+table Plays
+	lineageTag: 2da48784-b119-484a-a5fc-644ad0407d7e
+
+	measure 'Score Based Measure' = SUM (Plays[Score Src] )
+		isHidden
+		lineageTag: f6b26775-1836-4dbb-b10f-46517a21bca5
+
+		changedProperty = IsHidden
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure Score =
+			
+			CALCULATE(
+			    [Score Based Measure],
+			    FILTER(
+			        VALUES(Plays[Score Src]),
+			        [Score Based Measure] > 0
+			    )
+			)
+		lineageTag: adc6da15-03f0-4ff7-8bda-8e3713eee4ac
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'ToGo Based Measure' = ```
+			SUM (Plays[ToGo Src] ) 
+			```
+		isHidden
+		lineageTag: d8528694-e973-4854-bb01-21535b864ab5
+
+		changedProperty = IsHidden
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure YardsToGo =
+			
+			CALCULATE(
+			    [ToGo Based Measure],
+			    FILTER(
+			        VALUES(Plays[ToGo Src]),
+			        [ToGo Based Measure] > 0
+			    )
+			)
+		lineageTag: 550307c9-4ddb-4933-bd9c-e151940ff45d
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Yards Based Measure' = SUM (Plays[Yards Src] )
+		isHidden
+		lineageTag: d77c24a4-6524-45ec-b4dd-b1675be7f5a8
+
+		changedProperty = IsHidden
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure YardsGained =
+			
+			CALCULATE(
+			    [Yards Based Measure],
+			    FILTER(
+			        VALUES(Plays[Yards Src]),
+			        [Yards Based Measure] > 0
+			    )
+			)
+		lineageTag: b743052f-252f-45f0-b600-01ac61231739
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'PenaltyYards Based Measure' = SUM (Plays[PenaltyYards Src] )
+		isHidden
+		lineageTag: 14fac478-eee0-4d66-bdd9-2e484c30018d
+
+		changedProperty = IsHidden
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure PenaltyYards =
+			
+			CALCULATE(
+			    [PenaltyYards Based Measure],
+			    FILTER(
+			        VALUES(Plays[PenaltyYards Src]),
+			        [PenaltyYards Based Measure] > 0
+			    )
+			)
+		lineageTag: b266e5b2-5224-4b1e-b5be-c27e4267a928
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column DataSourceKey
+		dataType: int64
+		isHidden
+		isNullable: false
+		formatString: 0
+		lineageTag: 493f48d1-95c9-415c-9605-18114a427030
+		summarizeBy: none
+		sourceColumn: DataSourceKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column GameKey
+		dataType: int64
+		isHidden
+		isNullable: false
+		formatString: 0
+		lineageTag: 8a755a96-c7c5-4e42-985a-396b21900be3
+		summarizeBy: none
+		sourceColumn: GameKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column PlayDateKey
+		dataType: int64
+		isHidden
+		isNullable: false
+		formatString: 0
+		lineageTag: 74082371-6305-43ce-83fe-31e056504975
+		summarizeBy: none
+		sourceColumn: PlayDateKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column OffenseTeamKey
+		dataType: int64
+		isHidden
+		isNullable: false
+		formatString: 0
+		lineageTag: c9cafecf-c29a-4abb-aeaf-c909ef43e44b
+		summarizeBy: none
+		sourceColumn: OffenseTeamKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column DefenseTeamKey
+		dataType: int64
+		isHidden
+		isNullable: false
+		formatString: 0
+		lineageTag: 90d11fae-b462-450a-b8a0-5eda2c4005ed
+		summarizeBy: none
+		sourceColumn: DefenseTeamKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column PenaltyTeamKey
+		dataType: int64
+		isHidden
+		isNullable: false
+		formatString: 0
+		lineageTag: 847defaf-9068-4b8f-b7b1-80e6c022f526
+		summarizeBy: none
+		sourceColumn: PenaltyTeamKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column TimeoutTeamKey
+		dataType: int64
+		isHidden
+		isNullable: false
+		formatString: 0
+		lineageTag: 6d3c7b83-60b0-4a3b-957e-2461cb7edc2f
+		summarizeBy: none
+		sourceColumn: TimeoutTeamKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column PlayTypeKey
+		dataType: int64
+		isHidden
+		isNullable: false
+		formatString: 0
+		lineageTag: 89b80df9-1e82-4642-b545-fec632aac5bc
+		summarizeBy: none
+		sourceColumn: PlayTypeKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column FieldPositionKey
+		dataType: int64
+		isHidden
+		isNullable: false
+		formatString: 0
+		lineageTag: 3625fada-0e8f-4b12-aa1d-401101f492c7
+		summarizeBy: none
+		sourceColumn: FieldPositionKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column PlayTimeKey
+		dataType: int64
+		isHidden
+		isNullable: false
+		formatString: 0
+		lineageTag: 52aff47c-5ddc-4431-999d-ba39379bea16
+		summarizeBy: none
+		sourceColumn: PlayTimeKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column PlayDetailsKey
+		dataType: int64
+		isHidden
+		isNullable: false
+		formatString: 0
+		lineageTag: 909e1b6a-8ba9-46b9-8c9c-29730732ff17
+		summarizeBy: none
+		sourceColumn: PlayDetailsKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Score Src'
+		dataType: double
+		isHidden
+		formatString: 0
+		lineageTag: e597b86b-a58e-4a37-a836-e77f91fcb5ce
+		summarizeBy: sum
+		sourceColumn: Score Src
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Yards Src'
+		dataType: double
+		isHidden
+		lineageTag: 25a7bb71-466e-45c7-bc44-1fd022838555
+		summarizeBy: sum
+		sourceColumn: Yards Src
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'ToGo Src'
+		dataType: double
+		isHidden
+		lineageTag: d9b594da-e628-429b-b6de-e256c0fbc64a
+		summarizeBy: sum
+		sourceColumn: ToGo Src
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'PenaltyYards Src'
+		dataType: double
+		isHidden
+		lineageTag: 73cc62f4-6974-4ffd-ac3f-2dbf9092a410
+		summarizeBy: sum
+		sourceColumn: PenaltyYards Src
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column GroupKey
+		dataType: string
+		isHidden
+		lineageTag: 660ac976-bb40-4778-9e0a-24591cd187be
+		summarizeBy: none
+		sourceColumn: GroupKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column ScoringTeamKey
+		dataType: int64
+		isHidden
+		isNullable: false
+		formatString: 0
+		lineageTag: fce0b5f7-207a-4c1e-9cf4-232f8e8c8e15
+		summarizeBy: none
+		sourceColumn: ScoringTeamKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	partition Plays = m
+		mode: import
+		source = ```
+				let
+				    Source = Folder.Files(DMTablesParentDir  & "FactPlays"),
+				    DataFiles = Table.SelectRows(Source, each
+				        Text.EndsWith([Name], ".parquet")
+				        and not Text.StartsWith([Name], "_")
+				        and not Text.StartsWith([Name], ".")),
+				    Parsed = Table.AddColumn(DataFiles, "Data", each Parquet.Document([Content])),
+				    Combined = Table.Combine(Parsed[Data]),
+				    FirstFileColumns = Table.ColumnNames(Parsed[Data]{0}),
+				    Ordered = Table.ReorderColumns(Combined, FirstFileColumns, MissingField.Ignore),
+				    Trimmed = Table.RemoveColumns(Ordered, {"CompoundKey", "TypeOneColumnsHash", "TypeTwoColumnsHash", "SourceSystem", "LoadEffectiveDate", "CreatedOn", "CreatedBy", "StartDate", "EndDate", "MostRecentIndicator", "UpdatedOn", "UpdatedBy" }, MissingField.Ignore),
+				    WithGroupKey = Table.AddColumn(Trimmed, "GroupKey", each
+				        Text.Combine({
+				        Text.From([DataSourceKey]), 
+				        Text.From([GameKey]), 
+				        Text.From([PlayDateKey]),
+				        Text.From([PlayTypeKey]), 
+				        Text.From([FieldPositionKey]), 
+				        Text.From([PlayTimeKey])}, "|"), type text),
+				    #"Renamed Columns" = Table.RenameColumns(WithGroupKey,{{"Score", "Score Src"}, {"ToGo", "ToGo Src"}, {"Yards", "Yards Src"}, {"PenaltyYards", "PenaltyYards Src"}})
+				in
+				    #"Renamed Columns"
+				```
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

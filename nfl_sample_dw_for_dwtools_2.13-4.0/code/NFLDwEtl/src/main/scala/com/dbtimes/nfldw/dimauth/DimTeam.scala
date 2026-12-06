@@ -47,6 +47,7 @@ class DimTeam(dimName: String) extends Dim(dimName) {
             |   SeasonAbbreviation      AS HistTeamAbbrevName
             | FROM $stgSrcView
             | WHERE SeasonYear = udfSeasonYear( CAST( '$effDateYYYY_MM_DD' AS DATE) )
+            |     AND _src_EffectiveDate = ( SELECT MAX( _src_EffectiveDate ) FROM $stgSrcView )
              """.stripMargin
 
       DwNFL.etlLogger.info(s"-- Loading dimension $dimName from source $stgSrcView using sql:\n$sqlStgSource")
@@ -83,8 +84,9 @@ class DimTeam(dimName: String) extends Dim(dimName) {
 
     val sqlDimDatesToProcess
     =
-      s"""|SELECT CAST( CONCAT( CAST(SeasonYear AS STRING), '-12-01' ) AS DATE ) AS SeasonDate
+      s"""|SELECT CAST( CONCAT( CAST(SeasonYear AS STRING), '-09-01' ) AS DATE ) AS SeasonDate
           |FROM Teams
+          |WHERE _src_EffectiveDate = ( SELECT MAX( _src_EffectiveDate ) FROM Teams )
           |GROUP BY SeasonYear
 		  |  """.stripMargin
     val spark = SparkSession.builder().getOrCreate()

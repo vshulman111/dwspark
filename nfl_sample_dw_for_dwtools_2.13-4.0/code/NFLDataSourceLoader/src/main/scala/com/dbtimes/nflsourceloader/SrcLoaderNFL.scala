@@ -32,14 +32,23 @@ object SrcLoaderNFL extends LazyLogging {
   def main(args: Array[String]): Unit = {
 
     val configFileName = if (args.length == 1) args(0) else throw new RuntimeException("""ERROR: Need to pass a parameter - configuration file name """)
-    val appConfig = ConfigFactory.load(configFileName)
+    val isFileInsideJar: Boolean = getClass.getClassLoader.getResource(configFileName) != null
+
+    val ( appConfig, spark ) = if ( isFileInsideJar ) {
+      val appConfigFromJarResorces = ConfigFactory.load(configFileName)
+      val sparkSessionBuilder = SrcLoaderNFL.configureSparkSession(appConfigFromJarResorces)
+      val sparkFromResourceFile = sparkSessionBuilder.getOrCreate()
+      ( appConfigFromJarResorces, sparkFromResourceFile )
+    }
+    else {
+      // Try to load the file passed as external file
+        val sparkLaunchedExternally = SparkSession.builder().getOrCreate()
+        val appConfigFromExternalFile = Utils.loadConfigFromExternalFile(sparkLaunchedExternally, configFileName)
+        ( appConfigFromExternalFile, sparkLaunchedExternally )
+      }
 
     // validate configuration
     DataSourceLoader.validateConfig(appConfig: Config)
-
-    val sparkSessionBuilder = SrcLoaderNFL.configureSparkSession(appConfig)
-    val spark = sparkSessionBuilder.getOrCreate()
-
     DataSourceLoader.loadData(appConfig )
     
 	if( Utils.isSparkRunningLocally() )

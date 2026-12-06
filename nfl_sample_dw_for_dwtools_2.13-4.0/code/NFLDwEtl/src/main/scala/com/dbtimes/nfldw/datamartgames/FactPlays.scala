@@ -37,69 +37,81 @@ class FactPlays(factName: String) extends FactsNFL(factName) {
       val dfFact = if (stgSrcView == "PlayByPlay") {
         val sqlStgSource =
           s"""
+             |WITH PlayByPlayWithScore
+             |AS
+             |( SELECT *,
+             |        CASE defteam
+             |            WHEN 'LA' THEN 'LAR'
+             |            ELSE defteam
+             |            END                       AS DefenseTeamCorrected,
+             |        CASE posteam
+             |            WHEN 'LA' THEN 'LAR'
+             |            ELSE posteam
+             |            END                       AS OffenseTeamCorrected,
+             |        CASE penalty_team
+             |            WHEN 'LA' THEN 'LAR'
+             |            ELSE penalty_team
+             |            END                       AS PenaltyTeamCorrected,
+             |        CAST( IFNULL( TRY_CAST( posteam_score_post AS INT), 0 ) -
+             |              IFNULL( TRY_CAST( posteam_score AS INT), 0 ) +
+             |              IFNULL( TRY_CAST( defteam_score_post AS INT), 0 ) -
+             |              IFNULL( TRY_CAST( defteam_score AS INT), 0 )
+             |            AS DOUBLE )                                                               AS Score,
+             |        CASE WHEN IFNULL( TRY_CAST( posteam_score AS INT), 0 ) <
+             |              IFNULL( TRY_CAST( posteam_score_post AS INT), 0 )
+             |             THEN posteam
+             |             WHEN IFNULL( TRY_CAST( defteam_score AS INT), 0 ) <
+             |              IFNULL( TRY_CAST( defteam_score_post AS INT), 0 )
+             |             THEN defteam
+             |             ELSE NULL
+             |             END                                                                      AS ScoringTeamAbbrevName ,
+             |        CAST( safety AS BOOLEAN )                                                     AS IsSafety
+             |  FROM $stgSrcView
+             |)
              |SELECT
-             |  src.SeasonYear                                                                      AS SeasonYear,
-             |  "$stgSrcView"                                                                    AS DataSourceId,
-             |  CAST( src.GameId AS STRING )                                                        AS GameId,
-             |  CAST( src.GameDate AS DATE )                                                        AS PlayDate,
-             |  CASE WHEN src.OffenseTeam IS NOT NULL AND NOT( src.PlayType <=> 'TIMEOUT' )
-             |       THEN src.OffenseTeam
-             |       ELSE ''
-             |       END                                                                            AS OffenseTeamAbbrevName          ,
-             |  CASE WHEN src.DefenseTeam IS NOT NULL AND NOT( src.PlayType <=> 'TIMEOUT' )
-             |        THEN src.DefenseTeam
-             |       ELSE ''
-             |       END                                                                            AS DefenseTeamAbbrevName          ,
-             |  IFNULL( src.PenaltyTeam, '' )                                                        AS PenaltyTeamAbbrevName          ,
-             |  CASE WHEN src.PlayType = 'TIMEOUT' AND INSTR( 'BY ', src.Description ) > 0
-             |       THEN RTRIM( SUBSTRING( src.Description, INSTR( 'BY ', src.Description ) + 3, 3 ) )
-             |       ELSE ''
-             |       END                                                                            AS TimeoutTeamAbbrevName          ,
-             |  IFNULL( src.Formation        , '' )                                                 AS Formation    ,
-             |  IFNULL( src.PlayType      , '' )                                                    AS PlayType    ,
-             |  IFNULL( src.PassType    , '' )                                                      AS PassType    ,
-             |  IFNULL( src.PenaltyType    , '' )                                                   AS PenaltyType  ,
-             |  IFNULL( CAST( src.Down               AS STRING ), '' )                              AS Down        ,
-             |  IFNULL( CAST( src.YardLine           AS STRING ), '' )                              AS YardLine    ,
-             |  IFNULL( CAST( src.RushDirection      AS STRING ), '' )                              AS RushDirection    ,
-             |  IFNULL( CAST( src.YardLineFixed      AS STRING ), '' )                              AS YardLineFixed    ,
-             |  IFNULL( CAST( src.YardLineDirection  AS STRING ), '' )                              AS YardLineDirection,
-             |  IFNULL(  CAST( src.Quarter AS STRING), '' )                                         AS Quarter,
-             |  IFNULL(  CAST( src.Minute  AS STRING), '' )                                         AS Minute,
-             |  IFNULL(  CAST( src.Second  AS STRING), '' )                                         AS Second,
-             |  IFNULL( CASE src.IsRush                          WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE 'N' END , 'N' ) AS IsRush                ,
-             |  IFNULL( CASE src.IsPass                          WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE 'N' END , 'N' ) AS IsPass                ,
-             |  IFNULL( CASE src.IsIncomplete                    WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE 'N' END , 'N' ) AS IsIncomplete          ,
-             |  IFNULL( CASE src.IsTouchdown                     WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE 'N' END , 'N' ) AS IsTouchdown          ,
-             |  IFNULL( CASE src.IsSack                          WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE 'N' END , 'N' ) AS IsSack                ,
-             |  IFNULL( CASE src.IsChallenge                     WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE 'N' END , 'N' ) AS IsChallenge          ,
-             |  IFNULL( CASE src.IsChallengeReversed             WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE 'N' END , 'N' ) AS IsChallengeReversed  ,
-             |  IFNULL( CASE src.IsMeasurement                   WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE 'N' END , 'N' ) AS IsMeasurement        ,
-             |  IFNULL( CASE src.IsInterception                  WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE 'N' END , 'N' ) AS IsInterception        ,
-             |  IFNULL( CASE src.IsFumble                        WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE 'N' END , 'N' ) AS IsFumble              ,
-             |  IFNULL( CASE src.IsPenalty                       WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE 'N' END , 'N' ) AS IsPenalty            ,
-             |  IFNULL( CASE src.IsTwoPointConversion            WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE 'N' END , 'N' ) AS IsTwoPointConversion  ,
-             |  IFNULL( CASE src.IsTwoPointConversionSuccessful  WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE 'N' END , 'N' ) AS IsTwoPointConversionSuccessful  ,
-             |  IFNULL( CASE src.IsPenaltyAccepted               WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE 'N' END , 'N' ) AS IsPenaltyAccepted    ,
-             |  IFNULL( CASE src.IsNoPlay                        WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE 'N' END , 'N' ) AS IsNoPlay              ,
-             |  CAST( CASE
-             |       WHEN src.IsTouchdown = 1
-             |        THEN 6
-             |        WHEN src.IsTwoPointConversionSuccessful = 1
-             |        THEN 2
-             |        WHEN src.PlayType = '$playExtraPoint'
-             |           AND src.Description LIKE '%$playExtraPointIsGood%'
-             |        THEN 1
-             |        WHEN src.PlayType = '$playFieldGoal'
-             |           AND src.Description LIKE '%$playFieldGoalIsGood%'
-             |        THEN 3
-             |       ELSE 0
-             |        END AS DOUBLE )                                                                AS Score          ,
-             |   CAST( src.Yards    AS DOUBLE )                                                      AS Yards          ,
-             |   CAST( src.ToGo    AS DOUBLE )                                                       AS ToGo           ,
-             |   CAST( src.PenaltyYards      AS DOUBLE )                                             AS PenaltyYards
-             |FROM $stgSrcView AS src
-             |   INNER JOIN $datesToProcessView AS dates   ON  src.SeasonYear = udfSeasonYear( dates.$effDateColumnNameInDatesToProcess )
+             |  src.season                                                                          AS SeasonYear,
+             |  "$stgSrcView"                                                                       AS DataSourceId,
+             |  CAST( src.old_game_id AS STRING )                                                   AS GameId,
+             |  CAST( src.game_date AS DATE )                                                       AS PlayDate,
+             |
+             | -- new field ScoringTeamAbbrevName: when score is not 0
+             | -- it will be offence team for all cases except when when there is a
+             |  -- Fumble or interception and a touchdown - 6 points to defence team
+             |  -- or SAFETY  - 2 points to defence team
+             |  ScoringTeamAbbrevName        ,
+             |  posteam                                                                             AS OffenseTeamAbbrevName          ,
+             |  defteam                                                                             AS DefenseTeamAbbrevName          ,
+             |  IFNULL( src.PenaltyTeamCorrected, '' )                                              AS PenaltyTeamAbbrevName          ,
+             |  timeout_team                                                                        AS TimeoutTeamAbbrevName          ,
+             |  IFNULL( play_type			, '' )                                                        AS PlayType    ,
+             |  IFNULL( penalty_type		, '' )                                                      AS PenaltyType  ,
+             |  IFNULL( CAST( down				        AS STRING ), '' )			                            AS Down,
+             |  IFNULL( CAST( yrdln  			      AS STRING ), '' )		                                AS YardLine,
+             |  IFNULL( CAST( run_location 		  AS STRING ), '' )	                                  AS RushDirection,
+             |  IFNULL( CAST( yardline_100 		  AS STRING ), '' )	                                  AS YardLineFixed,
+             |  IFNULL( CAST( side_of_field    	AS STRING ), '' )                                   AS YardLineDirection,
+             |  IFNULL( CAST( qtr AS STRING), '' )                                                    AS Quarter,
+             |  IFNULL( CAST( CAST( FLOOR( quarter_seconds_remaining / 60 ) AS INT ) AS STRING), '' ) AS Minute,
+             |  IFNULL( CAST( CAST( ROUND( quarter_seconds_remaining % 60 ) AS INT ) AS STRING), '' ) AS Second,
+             |	IFNULL( CASE rush								            WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( rush								         AS STRING )	END , '' ) AS IsRush							  ,
+             |	IFNULL( CASE pass								            WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( pass								         AS STRING )	END , '' ) AS IsPass							  ,
+             |	IFNULL( CASE incomplete_pass			            WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( incomplete_pass			     AS STRING )	END , '' ) AS IsIncomplete					,
+             |	IFNULL( CASE touchdown					              WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( touchdown					       AS STRING )	END , '' ) AS IsTouchdown					,
+             |	IFNULL( CASE sack								            WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( sack								         AS STRING )	END , '' ) AS IsSack							  ,
+             |	IFNULL( CASE replay_or_challenge             WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( replay_or_challenge        AS STRING )	END , '' ) AS IsChallenge					,
+             |	IFNULL( CASE replay_or_challenge_result      WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( replay_or_challenge_result AS STRING )	END , '' ) AS IsChallengeReversed	,
+             |	IFNULL( CASE interception				            WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( interception				         AS STRING )	END , '' ) AS IsInterception				,
+             |	IFNULL( CASE fumble  							          WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( fumble  							       AS STRING )	END , '' ) AS IsFumble						  ,
+             |	IFNULL( CASE penalty 						            WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( penalty 						         AS STRING )	END , '' ) AS IsPenalty						,
+             |	IFNULL( CASE two_point_attempt   	          WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( two_point_attempt   	       AS STRING )	END , '' ) AS IsTwoPointConversion	,
+             |	IFNULL( CASE two_point_conv_result         	WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( two_point_conv_result       AS STRING )	END , '' ) AS IsTwoPointConversionSuccessful,
+             |--  IF ( src.IsSafety, 'Y', 'N' )                                                                             AS IsSafety             ,
+             |   src.Score                                                                           AS Score          ,
+             |   CAST( src.yards_gained    AS DOUBLE )                                               AS Yards          ,
+             |   CAST( src.ydstogo    AS DOUBLE )                                                    AS ToGo           ,
+             |   CAST( src.penalty_yards      AS DOUBLE )                                            AS PenaltyYards
+             |FROM PlayByPlayWithScore AS src
+             |   INNER JOIN $datesToProcessView AS dates   ON  src.season = udfSeasonYear( dates.$effDateColumnNameInDatesToProcess )
              |
              | """.stripMargin
 

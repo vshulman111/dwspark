@@ -1,0 +1,8 @@
+/// Parent directory of dimenstional model dimensions and fact tables with delimiter at the end so can be used for Windows or Linux paths
+expression DMTablesParentDir = "C:\dwspark\nfl_sample_dw_for_dwtools_2.13-4.0\output_data\dw\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: b4fde0f0-2e7b-48eb-9ef3-2dec65e72d47
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+

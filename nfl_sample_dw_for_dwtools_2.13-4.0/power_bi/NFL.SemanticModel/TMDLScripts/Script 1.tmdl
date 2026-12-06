@@ -1,0 +1,17 @@
+createOrReplace
+
+	ref table FactPlays
+
+		column 'PenaltyYards Src'
+			dataType: double
+			isHidden
+			lineageTag: 73cc62f4-6974-4ffd-ac3f-2dbf9092a410
+			summarizeBy: sum
+			sourceColumn: PenaltyYards Src
+
+			changedProperty = IsHidden
+
+			annotation SummarizationSetBy = User
+
+			annotation PBI_FormatHint = {"isGeneralNumber":true}
+

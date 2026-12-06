@@ -1,0 +1,151 @@
+table DimForManyToManyTeamsPlays
+	isHidden
+	lineageTag: b608a946-4297-407d-ba06-e828ab5e276a
+
+	column DataSourceKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9b9cf4c1-c8b5-44c8-9b92-627165da4cf2
+		summarizeBy: none
+		sourceColumn: DataSourceKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column GameKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 665a1725-2fd1-4e09-9af2-13aca384f5f7
+		summarizeBy: none
+		sourceColumn: GameKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column PlayDateKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f4036766-5a2d-4207-b206-0b635444c8be
+		summarizeBy: none
+		sourceColumn: PlayDateKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column TeamKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 19ed937e-e7f2-4baf-af67-3a50e5c6a176
+		summarizeBy: none
+		sourceColumn: TeamKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column TeamRoleKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8997124b-bc08-4219-ab24-1beb588306f4
+		summarizeBy: none
+		sourceColumn: TeamRoleKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column PlayTypeKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8417a571-e293-4f1b-a405-01a27811931f
+		summarizeBy: none
+		sourceColumn: PlayTypeKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column FieldPositionKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: d7ee1a80-b4d6-430c-9d11-50124807dff8
+		summarizeBy: none
+		sourceColumn: FieldPositionKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column PlayTimeKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 12315880-27de-4ece-b819-ce5ed5baf990
+		summarizeBy: none
+		sourceColumn: PlayTimeKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column GroupKey
+		dataType: string
+		isHidden
+		lineageTag: 44c8f734-02aa-46fb-abfe-afba70bd4185
+		summarizeBy: none
+		sourceColumn: GroupKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimForManyToManyTeamsPlays = m
+		mode: import
+		source = ```
+				let
+				    Source = Folder.Files(DMTablesParentDir  & "BridgeTeamsPlays"),
+				    DataFiles = Table.SelectRows(Source, each
+				        Text.EndsWith([Name], ".parquet")
+				        and not Text.StartsWith([Name], "_")
+				        and not Text.StartsWith([Name], ".")),
+				    Parsed = Table.AddColumn(DataFiles, "Data", each Parquet.Document([Content])),
+				    Combined = Table.Combine(Parsed[Data]),
+				    FirstFileColumns = Table.ColumnNames(Parsed[Data]{0}),
+				    Ordered = Table.ReorderColumns(Combined, FirstFileColumns, MissingField.Ignore),
+				    Trimmed = Table.RemoveColumns(Ordered, {"CompoundKey", "TypeOneColumnsHash", "TypeTwoColumnsHash", "SourceSystem", "LoadEffectiveDate", "CreatedOn", "CreatedBy", "StartDate", "EndDate", "MostRecentIndicator", "UpdatedOn", "UpdatedBy" }, MissingField.Ignore),
+				
+				    Deduped = Table.Distinct(Trimmed, {
+				        "DataSourceKey", 
+				        "GameKey", 
+				        "PlayDateKey",
+				        "PlayTypeKey", 
+				        "FieldPositionKey",
+				        "PlayTimeKey"}),
+				    WithGroupKey = Table.AddColumn(Deduped, "GroupKey", each
+				        Text.Combine({
+				        Text.From([DataSourceKey]), 
+				        Text.From([GameKey]), 
+				        Text.From([PlayDateKey]),
+				        Text.From([PlayTypeKey]), 
+				        Text.From([FieldPositionKey]), 
+				        Text.From([PlayTimeKey])}, "|"), type text)
+				in
+				    WithGroupKey
+				```
+
+	changedProperty = IsHidden
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

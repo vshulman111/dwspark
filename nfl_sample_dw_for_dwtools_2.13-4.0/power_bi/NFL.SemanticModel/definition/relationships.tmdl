@@ -1,0 +1,63 @@
+relationship d9021351-92b6-40a4-998a-89ccef3d1960
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Date.Date
+	toColumn: LocalDateTable_4a871b7a-7a52-4029-841d-15313dc9b9ac.Date
+
+relationship AutoDetected_cd5e93b4-6016-429b-bda6-b6cf285ea27a
+	fromColumn: Plays.PlayTimeKey
+	toColumn: PlayTime.PlayTimeKey
+
+relationship AutoDetected_b64ba932-76d2-4756-adf7-1bc5da381456
+	fromColumn: Plays.DataSourceKey
+	toColumn: DataSource.DataSourceKey
+
+relationship AutoDetected_06b9d6dd-bc85-4a91-b516-c31a3e731a2f
+	fromColumn: BridgeTeamsPlays.TeamKey
+	toColumn: Team.TeamKey
+
+relationship AutoDetected_8a487d32-33dc-4cee-a01b-17fda60ed4b3
+	fromColumn: Plays.FieldPositionKey
+	toColumn: FieldPosition.FieldPositionKey
+
+relationship AutoDetected_695acba8-1988-4419-9d8e-a52a4894ae61
+	fromColumn: Plays.GameKey
+	toColumn: Game.GameKey
+
+relationship 1eb030f0-1d07-80a3-a791-69ac66af4ee3
+	fromColumn: Plays.PlayDateKey
+	toColumn: Date.DateKey
+
+relationship fb1f333c-5129-29b8-4120-3b3fc3660764
+	fromColumn: Plays.GroupKey
+	toColumn: DimForManyToManyTeamsPlays.GroupKey
+
+relationship d4d0589f-f6b0-6123-e8fb-b727a1844cd0
+	fromColumn: BridgeTeamsPlays.TeamRoleKey
+	toColumn: TeamRole.TeamRoleKey
+
+relationship e4e84166-942e-bcd5-714c-9f30fca44e42
+	crossFilteringBehavior: bothDirections
+	fromColumn: BridgeTeamsPlays.GroupKey
+	toColumn: DimForManyToManyTeamsPlays.GroupKey
+
+relationship aadc7ee0-1fd3-dfef-843e-58b3141112ba
+	fromColumn: Plays.ScoringTeamKey
+	toColumn: ScoringTeam.TeamKey
+
+relationship AutoDetected_571aebf2-343b-4729-97c5-61a64ef86440
+	fromColumn: Plays.PlayTypeKey
+	toColumn: PlayType.PlayTypeKey
+
+relationship AutoDetected_c702185c-1a6c-460a-9bab-bb54770cbb21
+	fromColumn: BridgeTeamsPlays.PlayTypeKey
+	toColumn: PlayType.PlayTypeKey
+
+relationship AutoDetected_e999d15e-da2e-4dc9-af06-4b423918a27f
+	isActive: false
+	fromColumn: DimForManyToManyTeamsPlays.PlayTypeKey
+	toColumn: PlayType.PlayTypeKey
+
+relationship AutoDetected_53939174-2730-4c83-a65e-c70a81fc8189
+	fromColumn: Plays.PlayDetailsKey
+	toColumn: PlayDetails.PlayDetailsKey
+

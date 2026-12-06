@@ -27,21 +27,18 @@ class DimPlayDetails(dimName: String) extends Dim(dimName) {
   override def loadDim(stgSrcView: String): Option[DataFrame] = {
     val sqlStgSource = if (stgSrcView == "PlayByPlay") {
       """|SELECT DISTINCT
-         |	 IFNULL( CASE IsRush								          WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( IsRush AS STRING )								           END , '' )	AS IsRush							  ,
-         |	 IFNULL( CASE IsPass								          WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( IsPass AS STRING )								           END , '' )	AS IsPass							  ,
-         |	 IFNULL( CASE IsIncomplete					          WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( IsIncomplete AS STRING )					           END , '' )	AS IsIncomplete					,
-         |	 IFNULL( CASE IsTouchdown					            WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( IsTouchdown AS STRING )					           END , '' ) AS IsTouchdown					,
-         |	 IFNULL( CASE IsSack								          WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( IsSack AS STRING )								           END , '' ) AS IsSack							  ,
-         |	 IFNULL( CASE IsChallenge					            WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( IsChallenge AS STRING )					           END , '' ) AS IsChallenge					,
-         |	 IFNULL( CASE IsChallengeReversed	            WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( IsChallengeReversed AS STRING )	           END , '' ) AS IsChallengeReversed	,
-         |	 IFNULL( CASE IsMeasurement				            WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( IsMeasurement AS STRING )				           END , '' ) AS IsMeasurement				,
-         |	 IFNULL( CASE IsInterception				          WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( IsInterception AS STRING )				           END , '' ) AS IsInterception				,
-         |	 IFNULL( CASE IsFumble							          WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( IsFumble AS STRING )							           END , '' ) AS IsFumble						  ,
-         |	 IFNULL( CASE IsPenalty						            WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( IsPenalty AS STRING )						           END , '' ) AS IsPenalty						,
-         |	 IFNULL( CASE IsTwoPointConversion	          WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( IsTwoPointConversion AS STRING )	           END , '' )	AS IsTwoPointConversion	,
-         |	 IFNULL( CASE IsTwoPointConversionSuccessful	WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( IsTwoPointConversionSuccessful AS STRING )	 END , '' )	AS IsTwoPointConversionSuccessful	,
-         |	 IFNULL( CASE IsPenaltyAccepted					      WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( IsPenaltyAccepted AS STRING )					     END , '' )	AS IsPenaltyAccepted		,
-         |	 IFNULL( CASE IsNoPlay					              WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( IsNoPlay AS STRING )					               END , '' ) AS IsNoPlay
+         |	 IFNULL( CASE rush								            WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( rush								         AS STRING )	END , '' ) AS IsRush							  ,
+         |	 IFNULL( CASE pass								            WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( pass								         AS STRING )	END , '' ) AS IsPass							  ,
+         |	 IFNULL( CASE incomplete_pass			            WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( incomplete_pass			       AS STRING )	END , '' ) AS IsIncomplete					,
+         |	 IFNULL( CASE touchdown					              WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( touchdown					         AS STRING )	END , '' ) AS IsTouchdown					,
+         |	 IFNULL( CASE sack								            WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( sack								         AS STRING )	END , '' ) AS IsSack							  ,
+         |	 IFNULL( CASE replay_or_challenge             WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( replay_or_challenge         AS STRING )	END , '' ) AS IsChallenge					,
+         |	 IFNULL( CASE replay_or_challenge_result      WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( replay_or_challenge_result  AS STRING )	END , '' ) AS IsChallengeReversed	,
+         |	 IFNULL( CASE interception				            WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( interception				         AS STRING )	END , '' ) AS IsInterception				,
+         |	 IFNULL( CASE fumble  							          WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( fumble  							       AS STRING )	END , '' ) AS IsFumble						  ,
+         |	 IFNULL( CASE penalty 						            WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( penalty 						         AS STRING )	END , '' ) AS IsPenalty						,
+         |	 IFNULL( CASE two_point_attempt   	          WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( two_point_attempt   	       AS STRING )	END , '' ) AS IsTwoPointConversion	,
+         |	 IFNULL( CASE two_point_conv_result         	WHEN '0' THEN 'N' WHEN '1' THEN 'Y' ELSE CAST( two_point_conv_result       AS STRING )	END , '' ) AS IsTwoPointConversionSuccessful
          |FROM PlayByPlay """.stripMargin
     }
     else

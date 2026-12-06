@@ -1,5 +1,5 @@
 {
-  "$schema": "https://www.dbtimes.com/dwtools_2.13-4.0-1.1.0/sourcecomparer-config-schema.json",
+  "$schema": "https://www.dbtimes.com/dwtools_2.13-4.0-1.1.1/sourcecomparer-config-schema.json",
   "sourceCompare":
   {
     "compareScenarios":

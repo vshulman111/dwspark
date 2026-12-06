@@ -28,20 +28,26 @@ object SrcReconNFL extends LazyLogging {
 
   def main(args: Array[String]): Unit = {
 
+    logger.info( "Starting NFL Recon" )
     val configFileName = if (args.length == 1) args(0) else throw new RuntimeException("""ERROR: Need to pass a parameter - configuration file name """)
 
-    val appConfig = ConfigFactory.load(configFileName)
+    val isFileInsideJar: Boolean = getClass.getClassLoader.getResource(configFileName) != null
 
-    logger.info( "Starting NFL Recon" )
+    val ( appConfig, spark ) = if ( isFileInsideJar ) {
+      val appConfigFromJarResorces = ConfigFactory.load(configFileName)
+      val sparkSessionBuilder = SrcReconNFL.configureSparkSession(appConfigFromJarResorces)
+      val sparkFromResourceFile = sparkSessionBuilder.getOrCreate()
+      ( appConfigFromJarResorces, sparkFromResourceFile )
+    }
+    else {
+      // Try to load the file passed as external file
+        val sparkLaunchedExternally = SparkSession.builder().getOrCreate()
+        val appConfigFromExternalFile = Utils.loadConfigFromExternalFile(sparkLaunchedExternally, configFileName)
+        ( appConfigFromExternalFile, sparkLaunchedExternally )
+      }
 
-    // validate configuration
     DataSourceComparer.validateConfig(appConfig: Config)
-
-    val sparkSessionBuilder = SrcReconNFL.configureSparkSession(appConfig)
-    val spark = sparkSessionBuilder.getOrCreate()
-
     DataSourceComparer.compare(appConfig )
-
     if( Utils.isSparkRunningLocally() )
       spark.stop()
 

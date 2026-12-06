@@ -1,0 +1,63 @@
+{
+  "$schema": "https://www.dbtimes.com/dwtools_2.13-4.0-1.1.0/sourcecomparer-config-schema.json",
+  "sourceCompare":
+  {
+    "compareScenarios":
+    [
+      {
+        "name" : "Compare play-by-play source with bad version",
+        "isActive": true,
+        "floatThreshold" : 0.01,
+		"timestampTruncateUnit": "hour",
+        "compareResult" :
+        {
+          "file": {
+            "dir": "C:\\dwspark\\nfl_sample_dw_for_dwtools_2.13-4.0\\output_data\\compare_result\\",
+            "csv": {
+              "mode": "PERMISSIVE",
+              "header": true
+            }
+          },
+          "schema" :
+          [
+              { "colName" : "play_id","isUniqueKey" : true },
+              { "colName" : "game_id", "isUniqueKey" : true }
+          ]
+        },
+        "leftSource" :
+        {
+          "label" : "original pbp",
+          "file": {
+            "path": "C:\\dwspark\\nfl_sample_dw_for_dwtools_2.13-4.0\\source_data.copy\\from_nflverse\\play_by_play_2024.csv",
+            "csv": {
+              "mode": "PERMISSIVE",
+              "header": true,
+              "__dateFormat": "yyyy-MM-dd",
+			  "__prefersDate": true,
+			  "inferSchema": true
+            }
+          },
+          "subsetQuery": "SELECT * FROM ___ "
+        },
+        "rightSource": {
+          "label": "bad pbp",
+          "file": {
+            "path": "C:\\dwspark\\nfl_sample_dw_for_dwtools_2.13-4.0\\source_data.copy\\from_nflverse\\play_by_play_2024_bad.csv",
+            "csv": {
+              "mode": "PERMISSIVE",
+              "header": true,
+              "__dateFormat": "M/d/yyyy",
+			  "__prefersDate": true,
+			  "inferSchema": true
+            }
+		  },
+		  "schema" :
+		  [
+		    { "colName" : "game_date","colType" : "Date", "formats": [ "M/d/yyyy" ] }
+		  ],
+          "subsetQuery": "SELECT * FROM ___"
+        }
+      }
+    ]
+  }
+}
