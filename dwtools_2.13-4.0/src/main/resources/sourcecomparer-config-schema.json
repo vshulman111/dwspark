@@ -1,12 +1,20 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Source Comparer Configuration",
-  "description": "Defines required fields for the application that uses DW Source Comparer library.  The application configuration can have other root level fields.",
+  "description": "Defines required fields for the application that uses the DW Source Comparer library. The application configuration can have other root-level fields.",
   "type": "object",
   "$defs": {
+    "commentFields": {
+      "patternProperties": {
+        "^__": {
+          "type": ["string", "number", "integer", "boolean", "object", "array", "null"],
+          "description": "Comment field begins with two underscores. There can be any number of comment fields."
+        }
+      }
+    },
     "jdbcOptions": {
       "title":  "JDBC Options",
-      "description": "These options are applicable to all JDBC databases - currently sql server and oracle. See https://spark.apache.org/docs/latest/sql-data-sources-jdbc.html for details.",
+      "description": "These options are applicable to all JDBC databases - currently SQL Server and Oracle. See https://spark.apache.org/docs/latest/sql-data-sources-jdbc.html for details.",
       "type": "object",
       "properties": {
         "url": {
@@ -102,22 +110,20 @@
       },
       "not": {
         "required": ["partitionColumn"],
-        "description": "\"partitionColumn\" is excluded from the list of options for jdbc source since this column has to be defined in \"schema\" with \"isPartitionColumn\" flag"
+        "description": "\"partitionColumn\" is excluded from the list of options for the JDBC source, since this column has to be defined in \"schema\" with the \"isPartitionColumn\" flag."
       },
-      "patternProperties": {
-        "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-      },
+      "allOf": [ { "$ref": "#/$defs/commentFields" } ],
       "required": [
         "url"
       ],
       "customMessage": {
-        "not": "The field \"partitionColumn\" is not allowed within dbms object as it must be defined in the \"schema\" with \"isPartitionColumn\" flag set to true (that is because the tool needs column type for internal logic)."
+        "not": "The field \"partitionColumn\" is not allowed within the dbms object, as it must be defined in the \"schema\" with the \"isPartitionColumn\" flag set to true (the tool needs the column type for internal logic)."
       },
       "unevaluatedProperties": false
     },
     "compareSource": {
       "title":  "Compare source",
-      "description": "This definition is used for both - left and right - compare sources",
+      "description": "This definition is used for both the left and right compare sources.",
       "type": "object",
       "oneOf": [
         {
@@ -135,6 +141,7 @@
                       }
                     }
                   },
+                  "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                   "required": [
                     "parquet"
                   ]
@@ -175,6 +182,9 @@
                         "inferSchema": {
                           "type": "boolean"
                         },
+                        "prefersDate": {
+                          "type": "boolean"
+                        },
                         "trueValue": {
                           "type": "string"
                         },
@@ -182,9 +192,11 @@
                           "type": "string"
                         }
                       },
+                      "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                       "unevaluatedProperties": false
                     }
                   },
+                  "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                   "required": [
                     "csv"
                   ]
@@ -195,15 +207,14 @@
                   "type": "string"
                 }
               },
-              "patternProperties": {
-                "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-              },
+              "allOf": [ { "$ref": "#/$defs/commentFields" } ],
               "required": [
                 "path"
               ],
               "unevaluatedProperties": false
             }
           },
+          "allOf": [ { "$ref": "#/$defs/commentFields" } ],
           "required": [
             "file"
           ]
@@ -219,12 +230,10 @@
                   "properties": {
                     "sqlServer": {
                       "$ref": "#/$defs/jdbcOptions",
-                      "description": "Options for SQL Server jdbc connection."
+                      "description": "Options for the SQL Server JDBC connection."
                     }
                   },
-                  "patternProperties": {
-                    "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                  },
+                  "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                   "required": [
                     "sqlServer"
                   ]
@@ -234,11 +243,9 @@
                   "properties": {
                     "oracle": {
                       "$ref": "#/$defs/jdbcOptions",
-                      "description": "Options for Oracle jdbc connection."                    }
+                      "description": "Options for the Oracle JDBC connection."                    }
                   },
-                  "patternProperties": {
-                    "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                  },
+                  "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                   "required": [
                     "oracle"
                   ]
@@ -248,7 +255,7 @@
                   "properties": {
                     "mongoDb": {
                       "type": "object",
-                      "description": "Properties for mongoDb can be any of the options supported by MongoDb Spark connector in batch mode. Schema must be defined",
+                      "description": "Properties for mongoDb can be any of the options supported by the MongoDB Spark connector in batch mode. The schema must be defined.",
                       "properties": {
                         "connection.uri": {
                           "type": "string"
@@ -299,18 +306,16 @@
                           "type": "boolean"
                         }
                       },
+                      "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                       "patternProperties": {
-                        "^partitioner\\.options\\.": { "type": "string" },
-                        "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
+                        "^partitioner\\.options\\.": { "type": "string" }
                       },
                       "required": [
                         "connection.uri", "collection"
                       ],
                       "unevaluatedProperties": false                          }
                   },
-                  "patternProperties": {
-                    "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                  },
+                  "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                   "required": [
                     "mongoDb"
                   ]
@@ -324,9 +329,7 @@
                   "type": "string"
                 }
               },
-              "patternProperties": {
-                "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-              },
+              "allOf": [ { "$ref": "#/$defs/commentFields" } ],
               "required": [
               ],
               "unevaluatedProperties": false
@@ -340,7 +343,7 @@
       "properties": {
         "label": {
           "type": "string",
-          "description": "Used to identify a source compare results. If none defined – the default is “left” for the first source and “right” for the second one"
+          "description": "Used to identify the source in the compare results. If none is defined, the default is \"left\" for the first source and \"right\" for the second one."
         },
         "schema": {
           "type": "array",
@@ -349,7 +352,7 @@
             "properties": {
               "colName": {
                 "type": "string",
-                "description": "Column nmae"
+                "description": "Column name"
               },
               "colType": {
                 "type": "string",
@@ -357,16 +360,25 @@
               },
               "isPartitionColumn": {
                 "type": "boolean",
-                "description": "For DBMS source one column can be defined as partition column to read data on multiple connections in parallel. isPartitionColumn must be defined if numPartitions is defined."
+                "description": "For a DBMS source, one column can be defined as the partition column to read data on multiple connections in parallel. isPartitionColumn must be defined if numPartitions is defined."
+              },
+              "formats": {
+                "description": "Allowed formats for a Timestamp or Date column when loaded from a csv file. Requires colType to be Timestamp or Date.",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                },
+                "customMessage": {
+                  "minItems": "\"formats\" array must have at least one format defined."
+                }
               }
-            },
-            "patternProperties": {
-              "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
             },
             "required": [
               "colName"
             ],
             "allOf": [
+              { "$ref": "#/$defs/commentFields" },
               {
                 "if": {
                   "properties": {
@@ -377,10 +389,30 @@
                   "required": ["isPartitionColumn"]
                 },
                 "then": {
-                  "description": "If \"isPartitionColumn\" attribute of a column is set to true, colType must be defined (needed to determine the type of upper and lower bounds.",
+                  "description": "If \"isPartitionColumn\" attribute of a column is set to true, colType must be defined (it is needed to determine the type of the upper and lower bounds).",
                   "required": ["colType"],
                   "customMessage": {
                     "required": "\"colType\" is required when \"isPartitionColumn\" is true."
+                  }
+                }
+              },
+              {
+                "if": {
+                  "required": ["formats"]
+                },
+                "then": {
+                  "description": "\"formats\" is only allowed for columns of type Timestamp or Date, so \"colType\" must be defined and be one of them.",
+                  "required": ["colType"],
+                  "properties": {
+                    "colType": {
+                      "pattern": "^([Tt][Ii][Mm][Ee][Ss][Tt][Aa][Mm][Pp]|[Dd][Aa][Tt][Ee])$",
+                      "customMessage": {
+                        "pattern": "\"formats\" is only allowed when \"colType\" is Timestamp or Date."
+                      }
+                    }
+                  },
+                  "customMessage": {
+                    "required": "\"colType\" is required when \"formats\" is defined, and it must be Timestamp or Date."
                   }
                 }
               }
@@ -389,14 +421,14 @@
           }
         },
         "subsetQuery": {
-          "description": "Query to create a subset of columns and/or rows to compare. It can be any valid select statement using Spark SQL syntax to be executed on a data loaded from the Source. Source table must be desinated by three underscores, e.g., SELECT CAST(id AS INT) AS id FROM ___ .If not defined all fields and all rows from the source will be used",
+          "description": "A query to create a subset of columns and/or rows to compare. It can be any valid select statement using Spark SQL syntax, executed on the data loaded from the source. The source table must be designated by three underscores, e.g., SELECT CAST(id AS INT) AS id FROM ___ . If not defined, all fields and all rows from the source will be used.",
           "anyOf": [
             {
               "type": "string",
               "pattern":  "^.*___.*$",
               "customMessage": {
-                "type": "\"subsetQuery\" must be a string or an array of strings (this message may be displayed even if type is string or array, when there are other errors - ignore it in that case).",
-                "pattern": "The query must have a three underscores ( ___ ) placeholder for a source table."
+                "type": "\"subsetQuery\" must be a string or an array of strings (this message may be displayed even if the type is string or array, when there are other errors; ignore it in that case).",
+                "pattern": "The query must have a three-underscore ( ___ ) placeholder for the source table."
               }
             },
             {
@@ -408,16 +440,41 @@
                 "pattern": "^.*___.*$"
               },
               "customMessage": {
-                "type": "\"subsetQuery\" must be a string or an array of strings (this message may be displayed even if type is string or array, when there are other errors - ignore it in that case).",
-                "contains": "At least one element in the array must have a three underscores ( ___ ) placeholder for a source table."
+                "type": "\"subsetQuery\" must be a string or an array of strings (this message may be displayed even if the type is string or array, when there are other errors; ignore it in that case).",
+                "contains": "At least one element in the array must have a three-underscore ( ___ ) placeholder for the source table."
               }
             }
           ]
         }
       },
-      "patternProperties": {
-        "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-      },
+      "allOf": [
+        { "$ref": "#/$defs/commentFields" },
+        {
+          "if": {
+            "description": "If any column in the schema defines \"formats\", the source must be a csv file.",
+            "properties": {
+              "schema": {
+                "contains": { "required": ["formats"] }
+              }
+            },
+            "required": ["schema"]
+          },
+          "then": {
+            "properties": {
+              "file": {
+                "required": ["csv"],
+                "customMessage": {
+                  "required": "\"formats\" is only allowed for a csv file source. A parquet file source does not use \"formats\"."
+                }
+              }
+            },
+            "required": ["file"],
+            "customMessage": {
+              "required": "\"formats\" is only allowed for a csv file source (\"file\" with \"csv\"). It is not allowed for a DBMS source."
+            }
+          }
+        }
+      ],
       "required": [
         "label"
       ],
@@ -437,7 +494,7 @@
             "properties": {
               "name": {
                 "type": "string",
-                "description": "A name of the compare scenario to differentiate multiple scenarios. Names must be unique."
+                "description": "The name of the compare scenario, used to differentiate multiple scenarios. Names must be unique."
               },
               "isActive": {
                 "type": "boolean",
@@ -445,31 +502,31 @@
               },
               "isDebugDwLib": {
                 "type": "boolean",
-                "description": "If the value is true, there will be some dataframe related output sent to the standard output from the library causing slowdown in job execution."
+                "description": "If the value is true, the library will send some dataframe-related output to standard output, which slows down job execution."
               },
               "floatThreshold": {
                 "type": "number",
-                "description": "When comparing two floating point values, they will be considered equal if the absolute value of a difference is less than floatThreshold."
+                "description": "When comparing two floating-point values, they will be considered equal if the absolute value of their difference is less than floatThreshold."
               },
               "timestampTruncateUnit": {
                 "type": "string",
-                "description": "When comparing two timestamp fields they will be truncated using defined unit prior to being compared.",
+                "description": "When comparing two timestamp fields, they will be truncated using the defined unit before being compared.",
                 "pattern": "^(?i)(year|yyyy|yy|month|mon|mm|day|dd|microsecond|millisecond|second|minute|hour|week|quarter)$",
                 "customMessage": {
-                  "pattern": "The allowed values for timestampTruncateUnit are year,yyyy,yy,month,mon,mm,day,dd,microsecond,millisecond,second,minute,hour,week and quarter."
+                  "pattern": "The allowed values for timestampTruncateUnit are year, yyyy, yy, month, mon, mm, day, dd, microsecond, millisecond, second, minute, hour, week, and quarter."
                 }
               },
               "dateTruncateUnit": {
                 "type": "string",
-                "description": "When comparing two date fields they will be truncated using defined unit prior to being compared.",
+                "description": "When comparing two date fields, they will be truncated using the defined unit before being compared.",
                 "pattern": "^(?i)(year|yyyy|yy|month|mon|mm|week|quarter)$",
                 "customMessage": {
-                  "pattern": "The allowed values for dateTruncateUnit are year,yyyy,yy,month,mon,mm,week and quarter."
+                  "pattern": "The allowed values for dateTruncateUnit are year, yyyy, yy, month, mon, mm, week, and quarter."
                 }
               },
               "maxSameDifferences": {
                 "type": "number",
-                "description": "When defined, the number of reported differences for each column will not exceed the specified value. That will reduce the size of resulting differences file."
+                "description": "When defined, the number of reported differences for each column will not exceed the specified value. That will reduce the size of the resulting differences file."
               },
               "compareResult": {
                 "type": "object",
@@ -483,7 +540,7 @@
                       },
                       "csv": {
                         "type": "object",
-                        "description": "Properties for csv file. By default the saved file is multiline",
+                        "description": "Properties for the CSV file. By default, the saved file is multiline.",
                         "properties": {
                           "mode": {
                             "type": "string"
@@ -513,9 +570,7 @@
                         "unevaluatedProperties": false
                       }
                     },
-                    "patternProperties": {
-                      "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                    },
+                    "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                     "required": [
                       "dir",
                       "csv"
@@ -534,22 +589,19 @@
                         },
                         "isUniqueKey": {
                           "type": "boolean",
-                          "description": "At least one column must have this property set to true. \nMultiple columns can be designated as unique key to create a compound unique key.\nBy default the unique key is included unless isInclude value is set to false\n"
+                          "description": "At least one column must have this property set to true.\nMultiple columns can be designated as unique keys to create a compound unique key.\nBy default, a unique key is included unless the isInclude value is set to false.\n"
                         },
                         "isInclude": {
                           "type": "boolean",
-                          "description": "By default all columns are compared and included in comparison result, unless at least one column has explicit isInclude flag set (to true or false).\nIf that's the case only columns with isInclude flag set to true will be compared and included into comparison result.\nIf columns are listed that do not have isInclude flag, they will be ignored, unless they are keys.\nFor keys (isUniqueKey is set to true) the default for isInclude is true\n"
+                          "description": "By default, all columns are compared and included in the comparison result, unless at least one column has an explicit isInclude flag set (to true or false).\nIf that's the case, only columns with the isInclude flag set to true will be compared and included in the comparison result.\nIf columns are listed that do not have the isInclude flag, they will be ignored, unless they are keys.\nFor keys (isUniqueKey is set to true), the default for isInclude is true.\n"
                         }
                       },
-                      "patternProperties": {
-                        "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                      },
+                      "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                       "required": [
                         "colName"
                       ],
                       "unevaluatedProperties": false
                     },
-
                     "allOf" : [
                       {
                         "contains": {
@@ -565,18 +617,16 @@
                         },
                         "minContains": 1,
                         "customMessage": {
-                          "contains": "Compare result's schema does not have unique key defined. At least one column must have \"isUniqueKey\" flag set to true, i.e., ... \"isUniqueKey\" : true, ... "
+                          "contains": "Compare result's schema does not have a unique key defined. At least one column must have \"isUniqueKey\" flag set to true, i.e., ... \"isUniqueKey\" : true, ..."
                         }
                       }
                     ],
                     "customMessage": {
-                      "minItems": "Compare result's schema does not have any columns defined. It must have at least one column"
+                      "minItems": "Compare result's schema does not have any columns defined. It must have at least one column."
                     }
                   }
                 },
-                "patternProperties": {
-                  "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                },
+                "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                 "required": [
                   "file",
                   "schema"
@@ -585,16 +635,14 @@
               },
               "leftSource": {
                 "$ref": "#/$defs/compareSource",
-                "description": "First or left source to compare. Both left and right sections are identical in terms of structure, but they can have different types of sources. For example, one can be DBMS and another a file. The sets being compared must have common columns matched compareResult.schema."
+                "description": "The first (left) source to compare. Both the left and right sections are identical in structure, but they can have different types of sources. For example, one can be a DBMS and the other a file. The sets being compared must have common columns that match compareResult.schema."
               },
               "rightSource": {
                 "$ref": "#/$defs/compareSource",
-                "description": "Second or right source to compare. Both left and right sections are identical in terms of structure, but they can have different types of sources. For example, one can be DBMS and another a file. The sets being compared must have common columns matched compareResult.schema."
+                "description": "The second (right) source to compare. Both the left and right sections are identical in structure, but they can have different types of sources. For example, one can be a DBMS and the other a file. The sets being compared must have common columns that match compareResult.schema."
               }
             },
-            "patternProperties": {
-              "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-            },
+            "allOf": [ { "$ref": "#/$defs/commentFields" } ],
             "required": [
               "name",
               "isActive",
@@ -606,9 +654,7 @@
           }
         }
       },
-      "patternProperties": {
-        "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-      },
+      "allOf": [ { "$ref": "#/$defs/commentFields" } ],
       "required": [
         "compareScenarios"
       ],

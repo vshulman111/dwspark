@@ -1,19 +1,27 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Source Loader Configuration",
-  "description": "Defines required field for source loader application that uses DW Source Loader library. The application configuration can have other root level fields.",
+  "description": "Defines the required field for the source loader application that uses the DW Source Loader library. The application configuration can have other root-level fields.",
   "type": "object",
   "$defs": {
+    "commentFields": {
+      "patternProperties": {
+        "^__": {
+          "type": ["string", "number", "integer", "boolean", "object", "array", "null"],
+          "description": "Comment field begins with two underscores. There can be any number of comment fields."
+        }
+      }
+    },
     "jdbcOptions": {
       "title":  "JDBC Options",
-      "description": "These options are applicable to all JDBC databases - currently sql server and oracle. See https://spark.apache.org/docs/latest/sql-data-sources-jdbc.html for details.",
+      "description": "These options are applicable to all JDBC databases - currently SQL Server and Oracle. See https://spark.apache.org/docs/latest/sql-data-sources-jdbc.html for details.",
       "type": "object",
       "properties": {
         "url": {
           "type": "string"
         },
         "dbtable": {
-          "description": "When load action defines incremental load, the attribute, if used, should have a statement that loads data incrementally based on a watermark column or columns. The watermark column is a column whose previously loaded MAX value is used to determine the new rows for the incremental load.",
+          "description": "When the load action defines an incremental load, this attribute, if used, should have a statement that loads data incrementally based on a watermark column or columns. A watermark column is a column whose previously loaded MAX value is used to determine the new rows for the incremental load.",
           "anyOf": [
             {
               "type": "string"
@@ -27,7 +35,7 @@
           ]
         },
         "query": {
-          "description": "When load action defines incremental load, the attribute, if used, should have a statement that loads data incrementally based on a watermark column or columns. The watermark column is a column whose previously loaded MAX value is used to determine the new rows for the incremental load.",
+          "description": "When the load action defines an incremental load, this attribute, if used, should have a statement that loads data incrementally based on a watermark column or columns. A watermark column is a column whose previously loaded MAX value is used to determine the new rows for the incremental load.",
           "anyOf": [
             {
               "type": "string"
@@ -103,17 +111,15 @@
         }
       },
       "not": {
-        "required": [ "partitionColumn" ],
-        "description": "\"partitionColumn\" is excluded from the list of options for jdbc source since this column has to be defined in \"schema\" with \"isPartitionColumn\" flag"
+        "required": ["partitionColumn"],
+        "description": "\"partitionColumn\" is excluded from the list of options for the JDBC source, since this column has to be defined in \"schema\" with the \"isPartitionColumn\" flag."
       },
-      "patternProperties": {
-        "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-      },
+      "allOf": [ { "$ref": "#/$defs/commentFields" } ],
       "required": [
         "url"
       ],
       "customMessage": {
-        "not": "The field \"partitionColumn\" is not allowed within dbms object as it must be defined in the \"schema\" with \"isPartitionColumn\" flag set to true (that is because the tool needs column type for internal logic)."
+        "not": "The field \"partitionColumn\" is not allowed within the dbms object, as it must be defined in the \"schema\" with the \"isPartitionColumn\" flag set to true (the tool needs the column type for internal logic)."
       },
       "unevaluatedProperties": false
     }
@@ -125,7 +131,7 @@
       "properties": {
         "loadActions": {
           "type": "array",
-          "description": "Specifications for loading files or database tables into staging files. A load action is used to load one database table or one file. A single load action can also be used to load multiple files if their names follow the same pattern with a date being a variable part",
+          "description": "Specifications for loading files or database tables into staging files. A load action is used to load one database table or one file. A single load action can also be used to load multiple files if their names follow the same pattern, with a date as the variable part.",
           "items": {
             "type": "object",
             "oneOf": [
@@ -149,12 +155,10 @@
                               },
                               "namePattern": {
                                 "type": "string",
-                                "description": "A regular expression of file names to process. The files can have effective date as part of the name. In that case the files are processed in a date ascending order."
+                                "description": "A regular expression for the file names to process. The files can have an effective date as part of the name. In that case, the files are processed in ascending date order."
                               }
                             },
-                            "patternProperties": {
-                              "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                            },
+                            "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                             "required": [
                               "dir",
                               "namePattern"
@@ -185,9 +189,7 @@
                                 "type": "boolean"
                               }
                             },
-                            "patternProperties": {
-                              "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                            },
+                            "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                             "required": [
                               "url"
                             ],
@@ -203,7 +205,7 @@
                         "properties": {
                           "customLocation": {
                             "type": "object",
-                            "description": "This attribute must be defined when a user function is used to provide a path of the file to be loaded. The user function must be implemented in Scala object or Java static method. The method must take one parameter of type Option[Config]and returns a String with file path or file content (depending on \"methodReturns\" value - \"FilePath\" or \"FileData”, e.g., \n\ndef sampleForCsvFileCustomLocation( params: Option[Config] ): String = {\n  s\"/some-path/csv-file.csv\"\n}\n",
+                            "description": "This attribute must be defined when a user function is used to provide the path of the file to be loaded. The user function must be implemented as a Scala object or Java static method. The method must take one parameter of type Option[Config] and return a String with the file path or file content (depending on the \"methodReturns\" value, \"FilePath\" or \"FileData\"), e.g.,\n\ndef sampleForCsvFileCustomLocation( params: Option[Config] ): String = {\n  s\"/some-path/csv-file.csv\"\n}\n",
                             "properties": {
                               "packageName": {
                                 "type": "string"
@@ -216,7 +218,7 @@
                               },
                               "methodReturns": {
                                 "type": "string",
-                                "description": "The type of data that the method returns: FilePath - the path of the file, FileData - the string with the file content",
+                                "description": "The type of data that the method returns: FilePath - the path of the file, FileData - a string with the file content.",
                                 "enum": [
                                   "FilePath",
                                   "FileData"
@@ -227,9 +229,7 @@
                                 "unevaluatedProperties": true
                               }
                             },
-                            "patternProperties": {
-                              "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                            },
+                            "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                             "required": [
                               "moduleName",
                               "methodName",
@@ -253,7 +253,7 @@
                       },
                       "csv": {
                         "type": "object",
-                        "description": "Specifies the file being loaded is .csv. This object can optionally specify any valid Spark read .csv file options used for loading csv file.\n\nExample of a configuration with no options,\n\"csv\" : { }\n\nExample of a configuration with some options,\n\"csv\" :\n{\n  \"mode\" : \"PERMISSIVE\",\n  \"header\" : true,\n  \"encoding\" : \"ISO-8859-1\"\n}\nProperties for csv file can be any of the options for Spark csv file processing. \"schema\" array must be defined if inferSchema is not set to true",
+                        "description": "Specifies that the file being loaded is a .csv file. This object can optionally specify any valid Spark read options for loading a csv file.\n\nExample of a configuration with no options:\n\"csv\" : { }\n\nExample of a configuration with some options:\n\"csv\" :\n{\n  \"mode\" : \"PERMISSIVE\",\n  \"header\" : true,\n  \"encoding\" : \"ISO-8859-1\"\n}\nProperties for a csv file can be any of the options for Spark csv file processing. The \"schema\" array must be defined if inferSchema is not set to true.",
                         "properties": {
                           "mode": {
                             "type": "string"
@@ -285,6 +285,9 @@
                           "inferSchema": {
                             "type": "boolean"
                           },
+                          "prefersDate": {
+                            "type": "boolean"
+                          },
                           "trueValue": {
                             "type": "string"
                           },
@@ -298,9 +301,7 @@
                         "type": "string"
                       }
                     },
-                    "patternProperties": {
-                      "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                    },
+                    "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                     "required": [
                       "csv",
                       "processedFilesDir"
@@ -308,9 +309,7 @@
                     "unevaluatedProperties": false
                   }
                 },
-                "patternProperties": {
-                  "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                }
+                "allOf": [ { "$ref": "#/$defs/commentFields" } ]
               },
               {
                 "type": "object",
@@ -326,12 +325,10 @@
                         "properties": {
                           "sqlServer": {
                             "$ref": "#/$defs/jdbcOptions",
-                            "description": "Defines SQL Server as source DBMS. The fields in sqlServer object can be any valid fields defined by spark specification for jdbc database source – see https://spark.apache.org/docs/latest/sql-data-sources-jdbc.html. \nFor example,\n\"url\" : \"jdbc:sqlserver://my-server\\\\SQLSERVER2019:1433;database=my-db-name;integratedSecurity=true;\". \n\nIf \"numPartitions\" is defined then one of the columns in \"schema\" must have attribute \"isPartitionColumn\" set to true. The \"lowerBound\" and \"upperBound\" are optional – if absent they will be determined by the loader by querying the source table.\n"
+                            "description": "Defines SQL Server as the source DBMS. The fields in the sqlServer object can be any valid fields defined by the Spark specification for a JDBC database source – see https://spark.apache.org/docs/latest/sql-data-sources-jdbc.html.\nFor example,\n\"url\" : \"jdbc:sqlserver://my-server\\\\SQLSERVER2019:1433;database=my-db-name;integratedSecurity=true;\".\n\nIf \"numPartitions\" is defined then one of the columns in \"schema\" must have the \"isPartitionColumn\" attribute set to true. The \"lowerBound\" and \"upperBound\" are optional; if absent, they will be determined by the loader by querying the source table.\n"
                           }
                         },
-                        "patternProperties": {
-                          "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                        },
+                        "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                         "required": [
                           "sqlServer"
                         ]
@@ -341,12 +338,10 @@
                         "properties": {
                           "oracle": {
                             "$ref": "#/$defs/jdbcOptions",
-                            "description": "Defines Oracle as source DBMS. The fields inside sqlServer object can be any valid field defined by spark specification for jdbc database source – see https://spark.apache.org/docs/latest/sql-data-sources-jdbc.html \nFor example,\n\"url\" : \"jdbc:oracle:thin@//host-name:port/service-name\"\n."
+                            "description": "Defines Oracle as the source DBMS. The fields inside the oracle object can be any valid fields defined by the Spark specification for a JDBC database source – see https://spark.apache.org/docs/latest/sql-data-sources-jdbc.html\nFor example,\n\"url\" : \"jdbc:oracle:thin@//host-name:port/service-name\"\n."
                           }
                         },
-                        "patternProperties": {
-                          "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                        },
+                        "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                         "required": [
                           "oracle"
                         ]
@@ -356,7 +351,7 @@
                         "properties": {
                           "mongoDb": {
                             "type": "object",
-                            "description": "Properties for dbmsSource mongoDb can be any of the options supported by MongoDb Spark connector in batch mode. Schema must be defined",
+                            "description": "Properties for dbmsSource mongoDb can be any of the options supported by the MongoDB Spark connector in batch mode. The schema must be defined.",
                             "properties": {
                               "connection.uri": {
                                 "type": "string"
@@ -392,7 +387,7 @@
                                 "type": "number"
                               },
                               "aggregation.pipeline": {
-                                "description": "When load action defines incremental load, the attribute, if used, should have a statement that loads data incrementally based on a watermark column or columns. The watermark column is a column whose previously loaded MAX value is used to determine the new rows for the incremental load.",
+                                "description": "When the load action defines an incremental load, this attribute, if used, should have a statement that loads data incrementally based on a watermark column or columns. A watermark column is a column whose previously loaded MAX value is used to determine the new rows for the incremental load.",
                                 "anyOf": [
                                   {
                                     "type": "string"
@@ -412,11 +407,11 @@
                                 "type": "boolean"
                               }
                             },
+                            "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                             "patternProperties": {
                               "^partitioner\\.options\\.": {
                                 "type": "string"
-                              },
-                              "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
+                              }
                             },
                             "required": [
                               "connection.uri", "collection"
@@ -424,9 +419,7 @@
                             "unevaluatedProperties": false
                           }
                         },
-                        "patternProperties": {
-                          "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                        },
+                        "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                         "required": [
                           "mongoDb"
                         ]
@@ -448,7 +441,7 @@
                       },
                       "incrementalLoad": {
                         "type": "object",
-                        "description": "Incremental load defines loading of newly added or changed data from the source. The incremetal load uses a field designated as watermark column. Watermark column can be any value that grows when the row is inserted or updated, e.g., row update timestamp or in case of SQL Server a ROWVERSION column. The loader determines MAX value for the watermark column in current data and and injects it in to the query to allow selection of data rows that were added or changed since the last load.",
+                        "description": "Incremental load defines loading of newly added or changed data from the source. The incremental load uses a field designated as the watermark column. The watermark column can be any value that grows when a row is inserted or updated, e.g., a row update timestamp or, in the case of SQL Server, a ROWVERSION column. The loader determines the MAX value for the watermark column in the current data and injects it into the query to allow selection of data rows that were added or changed since the last load.",
                         "properties": {
                           "uniqueKeys": {
                             "anyOf": [
@@ -462,10 +455,10 @@
                                 }
                               }
                             ],
-                            "description": "Unique keys are needed to delete records from the destination file for keys that are no longer in the source. If unique keys are not defined they will be generated programmatically."
+                            "description": "Unique keys are needed to delete records from the destination file for keys that are no longer in the source. If unique keys are not defined, they will be generated programmatically."
                           },
                           "delimForWatermarkColumns": {
-                            "description": "Watermark columns are the columns in the destination file that are used in incremental load. The query to get data incrementally uses the MAX current value of watermark column to get new records with the value of the watermark column greater that the one in the destination file already. Delimiter designates a column in the query as a watermark column. For example, with the delimiter as three colons, the query for incremental load may look like this: SELECT OrderNumber, OrderTime From Orders WHERE OrderTime > :::OrderTime::: ",
+                            "description": "Watermark columns are the columns in the destination file that are used in an incremental load. The query to get data incrementally uses the current MAX value of the watermark column to get new records whose watermark column value is greater than the one already in the destination file. The delimiter designates a column in the query as a watermark column. For example, with three colons as the delimiter, the query for incremental load may look like this: SELECT OrderNumber, OrderTime From Orders WHERE OrderTime > :::OrderTime:::",
                             "type": "string",
                             "pattern": "^[:@#!-]+$",
                             "maxLength": 5
@@ -474,15 +467,11 @@
                         "required": [
                           "delimForWatermarkColumns"
                         ],
-                        "patternProperties": {
-                          "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                        },
+                        "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                         "unevaluatedProperties": false
                       }
                     },
-                    "patternProperties": {
-                      "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                    },
+                    "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                     "required": [
                     ],
                     "dependentSchemas": {
@@ -494,7 +483,7 @@
                         },
                         "customMessage": {
                           "required": {
-                            "uniqueKeys": "\"uniqueKeys\" attribute is missing. It is required for incremental load for sqlServer"
+                            "uniqueKeys": "\"uniqueKeys\" attribute is missing. It is required for incremental load with sqlServer."
                           }
                         }
                       },
@@ -506,7 +495,7 @@
                         },
                         "customMessage": {
                           "required": {
-                            "uniqueKeys": "\"uniqueKeys\" attribute is missing. It is required for incremental load for oracle"
+                            "uniqueKeys": "\"uniqueKeys\" attribute is missing. It is required for incremental load with oracle."
                           }
                         }
                       }
@@ -514,15 +503,13 @@
                     "unevaluatedProperties": false
                   }
                 },
-                "patternProperties": {
-                  "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                }
+                "allOf": [ { "$ref": "#/$defs/commentFields" } ]
               }
             ],
             "properties": {
               "name": {
                 "type": "string",
-                "description": "A name of the load action to differentiate multiple load actions. The name of a load action must be unique within the configuration."
+                "description": "The name of the load action, used to differentiate multiple load actions. It must be unique within the configuration."
               },
               "isActive": {
                 "type": "boolean",
@@ -530,24 +517,22 @@
               },
               "isDebugDwLib": {
                 "type": "boolean",
-                "description": "If the value is true, there will be some dataframe related output sent to the standard output from the library causing slowdown in job execution."
+                "description": "If the value is true, the library will send some dataframe-related output to standard output, which slows down job execution."
               },
               "fileLoadControl": {
                 "type": "object",
-                "description": "When this attribute is defined, the loader will create a file with summary info for each load. The info includes record counts, description of source and destination, and the action timing.",
+                "description": "When this attribute is defined, the loader will create a file with summary information for each load. The information includes record counts, descriptions of the source and destination, and action timing.",
                 "properties": {
                   "parquet": {
                     "type": "object",
-                    "description": "File type is parquet for load control."
+                    "description": "The file type for load control is Parquet."
                   },
                   "dir": {
                     "type": "string",
                     "description": "A directory with the load control file."
                   }
                 },
-                "patternProperties": {
-                  "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                },
+                "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                 "required": [
                   "parquet",
                   "dir"
@@ -558,16 +543,16 @@
                 "type": "object",
                 "properties": {
                   "isVersioned": {
-                    "description": "When the value of isVersioned is true, the loader will maintain versioned destination file. The new version of the row is inserted based on unique key when any of the field’s values change. The unique key can be a single column or comprised of multiple columns (compound key). The granularity of the versioning is a calendar day defined by effective date. If a source has a date field that is designated as effective date then its value will be used to create versions. In the absence of such a field, the loader will use the current date.\n\n\nWhen the data source has a value of isVersioned set to false, the loaded will maintain non-versioned destination file. Non-versioned file saves every effective date data in full.",
+                    "description": "When the value of isVersioned is true, the loader will maintain a versioned destination file. A new version of the row is inserted, based on the unique key, when any of the field values change. The unique key can be a single column or multiple columns (compound key). The granularity of versioning is a calendar day defined by the effective date. If a source has a date field designated as the effective date, its value will be used to create versions. In the absence of such a field, the loader will use the current date.\n\n\nWhen isVersioned is set to false, the loader will maintain a non-versioned destination file. A non-versioned file saves the data for every effective date in full.",
                     "type": "boolean"
                   },
                   "metadataColumnsPrefix": {
-                    "description": "Metadata columns are the columns with reserved names that serve special functions. If the name of the metadata column collides with data column, use metadata columns prefix to differentiate the names.",
+                    "description": "Metadata columns are the columns with reserved names that serve special functions. If the name of a metadata column collides with a data column name, use the metadata columns prefix to differentiate the names.",
                     "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
                     "type": "string"
                   },
                   "parquet": {
-                    "description": "Defines parquet as a type of destination file",
+                    "description": "Defines Parquet as the type of the destination file.",
                     "type": "object"
                   },
                   "path": {
@@ -575,13 +560,11 @@
                     "type": "string"
                   },
                   "previousCopyPath": {
-                    "description": "If defined the Source Loader will save a copy of a current file to this name. This can be useful to go back to previous version of the file if needed.",
+                    "description": "If defined, the Source Loader will save a copy of the current file under this name. This can be useful for going back to the previous version of the file if needed.",
                     "type": "string"
                   }
                 },
-                "patternProperties": {
-                  "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                },
+                "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                 "required": [
                   "parquet",
                   "path",
@@ -591,7 +574,7 @@
               },
               "schema": {
                 "type": "array",
-                "description": "Shema defines the structure of the destination file. Schema can be absent for DBMS source. It can also be absent for file source if “inferSchema” option is set to true.\n\nIf fileDestination.isVersioned set to true the schema must have one or more columns with isUniqueKey attribute set to true.\n",
+                "description": "The schema defines the structure of the destination file. The schema can be absent for a DBMS source. It can also be absent for a file source if the \"inferSchema\" option is set to true.\n\nIf fileDestination.isVersioned is set to true, the schema must have one or more columns with the isUniqueKey attribute set to true.\n",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -604,25 +587,34 @@
                       "type": "string"
                     },
                     "isUniqueKey": {
-                      "description": "Designates column as a unique key. This column attribute cannot be derived from the DBMS, so to designate a column as a unique key the column has to be included in schema.\n\nMultiple columns can be designated as unique key to create a composite unique key.\n\nUnique key is used for incremental load from dbms sources or for creating a versioned destination file.\n",
+                      "description": "Designates a column as a unique key. This column attribute cannot be derived from the DBMS, so to designate a column as a unique key, the column has to be included in the schema.\n\nMultiple columns can be designated as unique keys to create a composite unique key.\n\nThe unique key is used for incremental load from DBMS sources or for creating a versioned destination file.\n",
                       "type": "boolean"
                     },
                     "isPartitionColumn": {
-                      "description": "For DBMS source one column can be defined as partition column to read data on multiple connections in parallel. isPartitionColumn must be defined if loadAction.dbmsSource.numberOfPartitions is defined.",
+                      "description": "For a DBMS source, one column can be defined as the partition column to read data on multiple connections in parallel. isPartitionColumn must be defined if numPartitions is defined.",
                       "type": "boolean"
                     },
                     "isExcludeFromVersioning": {
-                      "description": "This field is used for versioned destination file. When this flag is set to true then even if the field changed in the source it will not trigger the creation of a new version of the row.",
+                      "description": "This field is used for a versioned destination file. When this flag is set to true, a change to the field in the source will not trigger the creation of a new version of the row.",
                       "type": "boolean"
+                    },
+                    "formats": {
+                      "description": "Allowed formats for a Timestamp or Date column when loaded from a csv file. Requires colType to be Timestamp or Date.",
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "string"
+                      },
+                      "customMessage": {
+                        "minItems": "\"formats\" array must have at least one format defined."
+                      }
                     }
-                  },
-                  "patternProperties": {
-                    "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
                   },
                   "required": [
                     "colName"
                   ],
                   "allOf": [
+                    { "$ref": "#/$defs/commentFields" },
                     {
                       "if": {
                         "properties": {
@@ -639,6 +631,26 @@
                           "required": "\"colType\" is required when \"isPartitionColumn\" is true."
                         }
                       }
+                    },
+                    {
+                      "if": {
+                        "required": ["formats"]
+                      },
+                      "then": {
+                        "description": "\"formats\" is only allowed for columns of type Timestamp or Date, so \"colType\" must be defined and be one of them.",
+                        "required": ["colType"],
+                        "properties": {
+                          "colType": {
+                            "pattern": "^([Tt][Ii][Mm][Ee][Ss][Tt][Aa][Mm][Pp]|[Dd][Aa][Tt][Ee])$",
+                            "customMessage": {
+                              "pattern": "\"formats\" is only allowed when \"colType\" is Timestamp or Date."
+                            }
+                          }
+                        },
+                        "customMessage": {
+                          "required": "\"colType\" is required when \"formats\" is defined, and it must be Timestamp or Date."
+                        }
+                      }
                     }
                   ],
                   "unevaluatedProperties": false
@@ -646,10 +658,10 @@
               },
               "schemaEvolution" : {
                 "type": "object",
-                "description": "Definition of allowed changes to the data schema for consecutive loads for both versioned and non-versioned data.",
+                "description": "Definition of the allowed changes to the data schema on consecutive loads, for both versioned and non-versioned data.",
                 "properties": {
                   "allowMetadataColumnsPrefixChange" : {
-                    "description": "If true, the \"metadataColumnsPrefix\" value can change on consecutive load",
+                    "description": "If true, the \"metadataColumnsPrefix\" value can change on consecutive loads.",
                     "type": "boolean"
                   },
                   "columnAdd": {
@@ -660,24 +672,22 @@
                         "type": "boolean"
                       },
                       "columnsToAdd": {
-                        "description": "The columns allowed to be added with optional value to populate previously loaded data. If this element is absent or empty and column add is allowed - any column can be added",
+                        "description": "The columns allowed to be added, with an optional value to populate previously loaded data. If this element is absent or empty and adding columns is allowed, any column can be added.",
                         "type": "array",
                         "items": {
                           "type": "object",
                           "properties": {
                             "colNamePattern": {
                               "type": "string",
-                              "description": "Pattern for column name allowed to be added."
+                              "description": "A pattern for the names of columns allowed to be added."
                             },
                             "backfillValue": {
                               "type": ["string", "number", "integer", "boolean"],
-                              "description": "Value for previously loaded data. Type should match the type of the column. If the value is omitted it is defaulted to value based on column type, and if that is not defined - null"
+                              "description": "The value for previously loaded data. The type should match the type of the column. If the value is omitted, it defaults to a value based on the column type, and if that is not defined, to null."
                             },
                             "unevaluatedProperties": false
                           },
-                          "patternProperties": {
-                            "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                          },
+                          "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                           "required": [
                             "colNamePattern"
                           ],
@@ -685,25 +695,23 @@
                         }
                       },
                       "backfillValueForStrings": {
-                        "description": "The value for new columns of string type to populate this column value for previously loaded data. If backfill value is defined for specific column, it will take precedence over this value",
+                        "description": "The value used to populate previously loaded data for new columns of string type. If a backfill value is defined for a specific column, it will take precedence over this value.",
                         "type": "string"
                       },
                       "backfillValueForFloats": {
-                        "description": "The value for new columns of float or double type to populate this column value for previously loaded data. If backfill value is defined for specific column, it will take precedence over this value",
+                        "description": "The value used to populate previously loaded data for new columns of float or double type. If a backfill value is defined for a specific column, it will take precedence over this value.",
                         "type": "number"
                       },
                       "backfillValueForIntegers": {
-                        "description": "The value for new columns of integer type to populate this column value for previously loaded data. If backfill value is defined for specific column, it will take precedence over this value",
+                        "description": "The value used to populate previously loaded data for new columns of integer type. If a backfill value is defined for a specific column, it will take precedence over this value.",
                         "type": "integer"
                       },
                       "backfillValueForBooleans": {
-                        "description": "The value for new columns of boolean type to populate this column value for previously loaded data. If backfill value is defined for specific column, it will take precedence over this value",
+                        "description": "The value used to populate previously loaded data for new columns of boolean type. If a backfill value is defined for a specific column, it will take precedence over this value.",
                         "type": "boolean"
                       }
                     },
-                    "patternProperties": {
-                      "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                    },
+                    "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                     "required": [
                       "isAllow"
                     ],
@@ -717,14 +725,12 @@
                         "type": "boolean"
                       },
                       "columnsToDelete": {
-                        "description": "The column name pattern for columns to be deleted. If this element is absent or empty and column deletion is allowed - any column can be deleted",
+                        "description": "The name pattern for columns to be deleted. If this element is absent or empty and column deletion is allowed, any column can be deleted.",
                         "type": "array",
                         "items": { "type": "string" }
                       }
                     },
-                    "patternProperties": {
-                      "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                    },
+                    "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                     "required": [
                       "isAllow"
                     ],
@@ -738,23 +744,19 @@
                         "type": "boolean"
                       },
                       "columnsToChangeType": {
-                        "description": "The name pattern for columns allowed to have type changed. If this element is absent or empty and column type change is allowed - any column's type can be changed",
+                        "description": "The name pattern for columns whose type is allowed to change. If this element is absent or empty and column type change is allowed, any column's type can be changed.",
                         "type": "array",
                         "items": { "type": "string" }
                       }
                     },
-                    "patternProperties": {
-                      "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                    },
+                    "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                     "required": [
                       "isAllow"
                     ],
                     "unevaluatedProperties": false
                   }
                 },
-                "patternProperties": {
-                  "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                },
+                "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                 "required": [
                 ],
                 "unevaluatedProperties": false
@@ -773,13 +775,13 @@
                   },
                   "stgSources": {
                     "type": "array",
-                    "description": "Staging sources that are used for post processing current staging source. These sources will be preloaded and made available in the post process method as views",
+                    "description": "Staging sources that are used for post-processing the current staging source. These sources will be preloaded and made available as views in the post-process method.",
                     "items": {
                       "type": "object",
                       "properties": {
                         "id": {
                           "type": "string",
-                          "description": "Staging source id is a unique identifier of a staging source. It is used as a view name in Spark SQL."
+                          "description": "The staging source id is a unique identifier of a staging source. It is used as the view name in Spark SQL."
                         },
                         "description": {
                           "type": "string"
@@ -792,12 +794,10 @@
                             },
                             "path": {
                               "type": "string",
-                              "description": "A parquet file path."
+                              "description": "A Parquet file path."
                             }
                           },
-                          "patternProperties": {
-                            "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                          },
+                          "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                           "required": [
                             "parquet",
                             "path"
@@ -805,9 +805,7 @@
                           "unevaluatedProperties": false
                         }
                       },
-                      "patternProperties": {
-                        "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                      },
+                      "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                       "required": [
                         "id",
                         "fileSource"
@@ -820,9 +818,7 @@
                     "unevaluatedProperties": true
                   }
                 },
-                "patternProperties": {
-                  "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                },
+                "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                 "required": [
                   "moduleName",
                   "methodName"
@@ -830,20 +826,18 @@
                 "unevaluatedProperties": false
               }
             },
-            "patternProperties": {
-              "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-            },
             "required": [
               "name",
               "isActive",
               "fileDestination"
             ],
             "allOf": [
+              { "$ref": "#/$defs/commentFields" },
               {
                 "if": {
                   "properties": {
                     "fileDestination": {
-                    "description": "If destination file defined with \"isVersioned\"=true, then the schema must be defined with at least one column as primary key, i.e. \"isUniqueKey\": true",
+                    "description": "If the destination file is defined with \"isVersioned\"=true, then the schema must be defined with at least one column as a primary key, i.e., \"isUniqueKey\": true.",
                       "properties": {
                         "isVersioned": { "const": true }
                       },
@@ -862,19 +856,19 @@
                         "required": ["isUniqueKey"]
                       },
                       "customMessage": {
-                        "contains": "The schema must have at least one column as primary key when destination has \"isVersioned\" set to true, i.e. \"isUniqueKey\": true"
+                        "contains": "The schema must have at least one column as a primary key when the destination has \"isVersioned\" set to true, i.e., \"isUniqueKey\": true."
                       }
                     }
                   },
                   "required": ["schema"],
                   "customMessage": {
-                    "required": "\"schema\" must be defined with at least one column as primary key when destination has \"isVersioned\" set to true"
+                    "required": "\"schema\" must be defined with at least one column as a primary key when the destination has \"isVersioned\" set to true."
                   }
                 }
               },
               {
                 "if": {
-                  "description": "If incrementalLoad is defined then destination must be versioned, i.e., with \"isVersioned\"=true",
+                  "description": "If incrementalLoad is defined, then the destination must be versioned, i.e., with \"isVersioned\"=true.",
                   "properties": {
                     "dbmsSource": {
                       "required": [
@@ -898,8 +892,8 @@
                         "isVersioned"
                       ],
                       "customMessage": {
-                        "required": "\"isVersioned\" flag must be defined and set to true when \"incrementalLoad\" is defined for DBMS source",
-                        "const": "\"isVersioned\" flag must set to true when \"incrementalLoad\" is defined for DBMS source"
+                        "required": "\"isVersioned\" flag must be defined and set to true when \"incrementalLoad\" is defined for a DBMS source.",
+                        "const": "\"isVersioned\" flag must be set to true when \"incrementalLoad\" is defined for a DBMS source."
                       }
                     }
                   },
@@ -907,15 +901,35 @@
                     "fileDestination"
                   ]
                 }
+              },
+              {
+                "if": {
+                  "description": "If any column in the schema defines \"formats\", the load action must be a csv file source.",
+                  "properties": {
+                    "schema": {
+                      "contains": { "required": ["formats"] }
+                    }
+                  },
+                  "required": ["schema"]
+                },
+                "then": {
+                  "properties": {
+                    "fileSource": {
+                      "required": ["csv"]
+                    }
+                  },
+                  "required": ["fileSource"],
+                  "customMessage": {
+                    "required": "\"formats\" is only allowed in the schema of a file source loaded from a csv file (\"fileSource\" with \"csv\"). It is not allowed for a parquet file or a DBMS source."
+                  }
+                }
               }
             ],
             "unevaluatedProperties": false
           }
         }
       },
-      "patternProperties": {
-        "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-      },
+      "allOf": [ { "$ref": "#/$defs/commentFields" } ],
       "required": [
         "loadActions"
       ],

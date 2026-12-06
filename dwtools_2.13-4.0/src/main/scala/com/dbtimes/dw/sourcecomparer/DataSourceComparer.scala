@@ -80,12 +80,12 @@ object DataSourceComparer {
 
 
     val errorMessage = if (errors.nonEmpty) {
-      errors.mkString( "Comparer Configuration ERROR(s)\n *", "\n *", "" )
+      errors.mkString("Comparer Configuration ERROR(s)\n *", "\n *", "")
     }
     else
       ""
     val warningMessage = if (warnings.nonEmpty) {
-      warnings.mkString( s"""${if (errorMessage.nonEmpty) "\n" else ""}Comparer Configuration WARNINGS(s)\n *""", "\n *", "" )
+      warnings.mkString(s"""${if (errorMessage.nonEmpty) "\n" else ""}Comparer Configuration WARNINGS(s)\n *""", "\n *", "")
     }
     else
       ""
@@ -93,12 +93,12 @@ object DataSourceComparer {
     if (errors.nonEmpty) {
       throw new RuntimeException(errorMessage + warningMessage)
     }
-    else if(warnings.nonEmpty) {
+    else if (warnings.nonEmpty) {
       comparerLog.warn(warningMessage)
     }
   }
 
-  def compare(appConfig: Config ): Unit = {
+  def compare(appConfig: Config): Unit = {
 
     DataSourceComparer.validateConfig(appConfig: Config)
 
@@ -130,7 +130,8 @@ object DataSourceComparer {
       val dfRight = ScenarioSourceLoaderFactory.getScenarioSourceLoader(scenario, false).loadSource()
       val dfDifferences = compareSources(scenario, dfLeft, dfRight)
       val resultFileName = saveDifferences(scenario, dfDifferences)
-      if (!FileHelper.isDirectoryOrFileExists(resultFileName) || FileHelper.isFileExistsAndEmpty(resultFileName))
+      val headerRowLenth = getHeaderRowLenth(scenario)
+      if (!FileHelper.isDirectoryOrFileExists(resultFileName) || FileHelper.isFileExistsAndSmallerThanSize(resultFileName, headerRowLenth + 1))
         comparerLog.info(s"-- DIFFERENCES NOT FOUND for scenario '${scenario.getName}'")
       else
         comparerLog.info(s"-- DIFFERENCES FOUND for scenario '${scenario.getName}'. The compare result saved to file '$resultFileName'")
@@ -153,10 +154,22 @@ object DataSourceComparer {
 
     // Go through all Not Key columns and compare
     val nonUniqueKeys = scenario.getColumnsToCompare(dfLeft.columns.toList)
+    val nonUniqueKeysRightSource = scenario.getColumnsToCompare(dfRight.columns.toList)
 
     if (!nonUniqueKeys.isEmpty) {
-      nonUniqueKeys.foreach(nonUniqueKey =>
-        comparerLog.info(s"Data Type of $nonUniqueKey is ${dfLeftWithUniqueKey.schema(nonUniqueKey).dataType.typeName}")
+      nonUniqueKeys.foreach(nonUniqueKey => {
+        val columnTypeLeft = dfLeftWithUniqueKey.schema(nonUniqueKey).dataType.typeName;
+        val columnTypeRight = dfRightWithUniqueKey.schema(nonUniqueKey).dataType.typeName;
+
+        if (columnTypeLeft == columnTypeRight) {
+          comparerLog.info(s"The data type of $nonUniqueKey is ${dfLeftWithUniqueKey.schema(nonUniqueKey).dataType.typeName}")
+        }
+        else {
+          // Type of the left source is different from the type on the right
+          comparerLog.info(s"The data type of $nonUniqueKey in the left source is ${columnTypeLeft}, and the type in the right source is ${columnTypeRight}")
+          comparerLog.info(s"WARNING! The data types of $nonUniqueKey are different in the left and right sources. The comparison will fail if the right value cannot be cast to the type of the left source.")
+        }
+      }
       )
       val diffsNotEqualList = for (nonUniqueKeyColumn <- nonUniqueKeys;
                                    columnType = dfLeftWithUniqueKey.schema(nonUniqueKeyColumn).dataType.typeName
@@ -197,6 +210,12 @@ object DataSourceComparer {
         }
       )
       .persist(StorageLevel.MEMORY_AND_DISK) // This is tested - df reused for all columns
+  }
+
+  private def getHeaderRowLenth(scenario: ScenarioConfig): Int = {
+    val uniqueKeys = scenario.getUniqueKeyColumns
+    val headerRow = s"""${uniqueKeys.mkString("", ",", ",")}Column Name,${scenario.getLabel(true)} Value,${scenario.getLabel(false)} Value,Message\n\r"""
+    headerRow.length
   }
 
   private def getDiffsForInFirstSourcesOnly(scenario: ScenarioConfig, viewNameFirst: String, viewNameSecond: String, labelFirst: String, labelSecond: String): DataFrame = {

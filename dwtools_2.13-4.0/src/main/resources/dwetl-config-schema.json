@@ -1,20 +1,30 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Data Warehouse ETL Configuration",
-  "description": "Defines fields for the Data Warehouse application that uses dw Etl library. The configuration JSON file can have other fields at the top level in addition to dwEtl object.",
+  "description": "Defines fields for the Data Warehouse application that uses the DW ETL library. The configuration JSON file can have other fields at the top level in addition to the dwEtl object.",
   "type": "object",
+  "$defs": {
+    "commentFields": {
+      "patternProperties": {
+        "^__": {
+          "type": ["string", "number", "integer", "boolean", "object", "array", "null"],
+          "description": "Comment field begins with two underscores. There can be any number of comment fields."
+        }
+      }
+    }
+  },
   "properties": {
     "dwEtl": {
       "type": "object",
-      "description": "Configuration for DW Etl process",
+      "description": "Configuration for the DW ETL process.",
       "properties": {
         "isDebugDwLib": {
           "type": "boolean",
-          "description": "If the value is true, there will be some dataframe related output sent to the standard output from the library causing slowdown in job execution."
+          "description": "If the value is true, the library will send some dataframe-related output to standard output, which slows down job execution."
         },
         "jobType": {
           "type": "string",
-          "description": "The ETL process consists of two parts – ETL dimensions and ETL facts. jobType is used to run either both or one of these parts. The allowed values for this attribute are \"LoadDimsFacts\", or \"LoadDims\", or \"LoadFacts\". The main scenario for running ETL dimensions separate from ETL facts is loading dimensions in parallel by defining separate configurations for one or more dimensions (using isLoadFlag) and running ETL facts after - serially or in parallel.",
+          "description": "The ETL process consists of two parts: ETL dimensions and ETL facts. jobType is used to run either both parts or just one of them. The allowed values for this attribute are \"LoadDimsFacts\", \"LoadDims\", and \"LoadFacts\". The main scenario for running ETL dimensions separately from ETL facts is loading dimensions in parallel by defining separate configurations for one or more dimensions (using isLoad) and running ETL facts afterwards, either serially or in parallel.",
           "enum": [
             "LoadDimsFacts",
             "LoadDims",
@@ -23,29 +33,27 @@
         },
         "isInitialLoad": {
           "type": "boolean",
-          "description": "The flag indicates if the load is initial or subsequent. If the load is initial, then the existing files for dimensions and/or facts are deleted. Which ones are deleted depends on the jobType -  for \"LoadDimsFacts\" both dimensions and fact files are deleted, for \"LoadDims\" - dimensions are deleted, and for \"LoadFacts\" - fact files are deleted.\n\nThere is one use case when this flag should be set to true for ongoing loads: when dimension or fact has to be recreated every time based on current sources, i.e., when rows for non-existent natural keys deleted and all attributes are Type 1.\n"
+          "description": "The flag indicates whether the load is initial or subsequent. If the load is initial, the existing files for dimensions and/or facts are deleted. Which ones are deleted depends on the jobType: for \"LoadDimsFacts\", both dimension and fact files are deleted; for \"LoadDims\", dimension files are deleted; and for \"LoadFacts\", fact files are deleted.\n\nThere is one use case in which this flag should be set to true for ongoing loads: when a dimension or fact has to be recreated every time from the current sources, i.e., when rows for non-existent natural keys are deleted and all attributes are Type 1.\n"
         },
         "rerunEtlAfter": {
           "type": "string",
           "format": "date-time",
-          "description": "The attribute is used to rerun subsequent load for effective dates processed earlier after the timestamp value specified based on the log."
+          "description": "This attribute is used to rerun a subsequent load, based on the log, for effective dates that were processed earlier, after the specified timestamp value."
         },
         "fileEtlLog": {
           "type": "object",
-          "description": "When this attribute is defined, the loader will create a file with summary info for each load. The info includes record counts, description of source and destination, and the action timing.",
+          "description": "When this attribute is defined, the ETL runner will create a file with summary information for each load. The information includes record counts, descriptions of the source and destination, and action timing.",
           "properties": {
             "parquet": {
               "type": "object",
-              "description": "File type is parquet for load control."
+              "description": "The file type for load control is Parquet."
             },
             "path": {
               "type": "string",
-              "description": "A parquet file path."
+              "description": "A Parquet file path."
             }
           },
-          "patternProperties": {
-            "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-          },
+          "allOf": [ { "$ref": "#/$defs/commentFields" } ],
           "required": [
             "parquet",
             "path"
@@ -54,13 +62,13 @@
         },
         "stgSources": {
           "type": "array",
-          "description": "Staging sources. This are sources for loading dimensions and fact tables.",
+          "description": "Staging sources. These are the sources for loading dimensions and fact tables.",
           "items": {
             "type": "object",
             "properties": {
               "id": {
                 "type": "string",
-                "description": "Staging source id is a unique identifier of a staging source. It is used as view name for respective source in Spark SQL."
+                "description": "The staging source id is a unique identifier of a staging source. It is used as the view name for the respective source in Spark SQL."
               },
               "description": {
                 "type": "string"
@@ -71,20 +79,20 @@
                 "deprecated": true,
                 "not": true,
                 "customMessage": {
-                  "not": "[WARN] \"applicationSpecific\" attribute is deprecated and will be removed from future schema versions. For staging source specific attributes use configuration outside of \"dwEtl\" object or define needed values in application code"
+                  "not": "[WARN] The \"applicationSpecific\" attribute is deprecated and will be removed from future schema versions. For staging-source-specific attributes, use configuration outside of the \"dwEtl\" object or define the needed values in application code."
                 }
               },
               "effectiveDateColumn": {
                 "type": "string",
-                "description": "A column in a staging source data that is effective date for the current staging source."
+                "description": "A column in the staging source data that holds the effective date for the current staging source."
               },
               "timestampColumn": {
                 "type": "string",
-                "description": "A column in a staging source data that has source load timestamp. Timestamp can be used for incremental processing of dimension in subsequent ETL runs."
+                "description": "A column in the staging source data that holds the source load timestamp. The timestamp can be used for incremental processing of a dimension in subsequent ETL runs."
               },
               "effectiveDateRule": {
                 "type": "string",
-                "description": "An attribute to specify how to derive effective date from effectiveDateColumn. The values can be\n \"DISTINCT\" - only the dates in the staging source are used in the etl,\n \"WEEKDAYS\" - all days between min and max values excluding weekends, or\n \"ALL\" - all days between min and max values",
+                "description": "An attribute that specifies how to derive the effective date from effectiveDateColumn. The values can be\n \"DISTINCT\" - only the dates in the staging source are used in the ETL,\n \"WEEKDAYS\" - all days between the min and max values, excluding weekends, or\n \"ALL\" - all days between the min and max values",
                 "enum": [
                   "ALL",
                   "DISTINCT",
@@ -92,7 +100,7 @@
                 ]
               },
               "fileSource": {
-                "description": "Defines file staging source.",
+                "description": "Defines a file staging source.",
                 "type": "object",
                 "properties": {
                   "parquet": {
@@ -100,12 +108,10 @@
                   },
                   "path": {
                     "type": "string",
-                    "description": "A parquet file path."
+                    "description": "A Parquet file path."
                   }
                 },
-                "patternProperties": {
-                  "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                },
+                "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                 "required": [
                   "parquet",
                   "path"
@@ -113,9 +119,7 @@
                 "unevaluatedProperties": false
               }
             },
-            "patternProperties": {
-              "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-            },
+            "allOf": [ { "$ref": "#/$defs/commentFields" } ],
             "required": [
               "id",
               "fileSource"
@@ -129,23 +133,23 @@
           "properties": {
             "packageName": {
               "type": "string",
-              "description": "Package name is used to dynamically create an instance of a dimension class. All dimension classes described in a configuration must be defined in the same package."
+              "description": "The package name is used to dynamically create an instance of a dimension class. All dimension classes described in a configuration must be defined in the same package."
             },
             "dimensionNamePattern": {
               "type": "string",
-              "description": "A regular expression pattern for dimension name. Each dimension’s name must match this pattern."
+              "description": "A regular expression pattern for the dimension name. Each dimension's name must match this pattern."
             },
             "fileDimensionsDestination": {
               "type": "object",
-              "description": "A section to describe a dimension destination file. The file for each dimension will be created and maintained by the ETL library.",
+              "description": "A section that describes a dimension destination file. The file for each dimension will be created and maintained by the ETL library.",
               "properties": {
                 "parquet": {
                   "type": "object",
-                  "description": "File type is parquet for dimension destination."
+                  "description": "The file type for the dimension destination is Parquet."
                 },
                 "path": {
                   "type": "string",
-                  "description": "Defines destination file path for all dimensions. The file name in path must contain three underscores as a placeholder for the dimension name",
+                  "description": "Defines the destination file path for all dimensions. The file name in the path must contain three underscores as a placeholder for the dimension name.",
                   "pattern":  "^.*___.*$",
                   "customMessage": {
                     "pattern": "The file name in path for fileDimensionsDestination must contain three underscores as a placeholder for the dimension name"
@@ -153,16 +157,14 @@
                 },
                 "previousCopyPath": {
                   "type": "string",
-                  "description": "If defined, DW ETL will preserve a previous version of the dimension and place it in this path. A file name must contain three underscores as a placeholder for the dimension name",
+                  "description": "If defined, DW ETL will preserve the previous version of the dimension and place it in this path. The file name must contain three underscores as a placeholder for the dimension name.",
                   "pattern":  "^.*___.*$",
                   "customMessage": {
                     "pattern": "The file name in previousCopyPath must contain three underscores which will be replaced with the name of the dimension"
                   }
                 }
               },
-              "patternProperties": {
-                "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-              },
+              "allOf": [ { "$ref": "#/$defs/commentFields" } ],
               "required": [
                 "parquet",
                 "path"
@@ -170,9 +172,7 @@
               "unevaluatedProperties": false
             }
           },
-          "patternProperties": {
-            "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-          },
+          "allOf": [ { "$ref": "#/$defs/commentFields" } ],
           "required": [
             "packageName",
             "dimensionNamePattern",
@@ -182,24 +182,24 @@
         },
         "dimensions": {
           "type": "array",
-          "description": "Describes dimensions. Since dimensions can be loaded in parallel via independent ETL runs this array can have some dimensions absent or inactive (i.e., with 'isLoad' flag set to false)",
+          "description": "Describes dimensions. Since dimensions can be loaded in parallel via independent ETL runs, this array can have some dimensions absent or inactive (i.e., with the 'isLoad' flag set to false).",
           "items": {
             "type": "object",
             "properties": {
               "name": {
                 "type": "string",
-                "description": "Name of the dimension. Must match the pattern defined in dimensionNamePattern field."
+                "description": "The name of the dimension. Must match the pattern defined in the dimensionNamePattern field."
               },
               "isLoad": {
                 "type": "boolean",
-                "description": "If set to false the dimension will not be loaded. Can be used to create separate configurations to load specific dimensions or during development to skip the load of already tested dimensions."
+                "description": "If set to false, the dimension will not be loaded. Can be used to create separate configurations to load specific dimensions, or during development to skip the load of already tested dimensions."
               },
               "stgSourceIds": {
                 "type": "array",
                 "items": {
                   "type": "string"
                 },
-                "description": "Ids of staging sources used to load this dimension. DW ETL will call a loadDim override for each source. If there are no staging sources loadDimm will be called just once."
+                "description": "Ids of staging sources used to load this dimension. DW ETL will call a loadDim override for each source. If there are no staging sources, loadDim will be called just once."
               },
               "dimSources": {
                 "type": "array",
@@ -209,11 +209,11 @@
                   "properties": {
                     "name": {
                       "type": "string",
-                      "description": "Name of the dimension."
+                      "description": "The name of the dimension."
                     },
                     "schema": {
                       "type": "array",
-                      "description": "Schema lists a subset of columns used to load current dimension (used for optimization to reduce number of columns). If schema is absent all columns can be referenced in loading current dimendion. ",
+                      "description": "The schema lists a subset of columns used to load the current dimension (used for optimization, to reduce the number of columns). If the schema is absent, all columns can be referenced when loading the current dimension.",
                       "items": {
                         "type": "object",
                         "properties": {
@@ -222,9 +222,7 @@
                             "type": "string"
                           }
                         },
-                        "patternProperties": {
-                          "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                        },
+                        "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                         "required": [
                           "colName"
                         ],
@@ -233,9 +231,7 @@
                     },
                     "unevaluatedProperties": false
                   },
-                  "patternProperties": {
-                    "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                  },
+                  "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                   "required": [
                     "name"
                   ],
@@ -250,11 +246,11 @@
                   "type": "object",
                   "properties": {
                     "colName": {
-                      "description": "A name of the dimension column.",
+                      "description": "The name of the dimension column.",
                       "type": "string"
                     },
                     "colType": {
-                      "description": "Data type of dimension column. colType must be Short, Integer or Long if the column is a dimension key (i.e., \"isKey\": true)",
+                      "description": "The data type of the dimension column. colType must be Short, Integer, or Long if the column is a dimension key (i.e., \"isKey\": true).",
                       "type": "string",
                       "enum": [ "Short", "Integer", "Long", "Date", "Timestamp", "String", "Double" ]
                     },
@@ -263,34 +259,32 @@
                       "type": "boolean"
                     },
                     "isSurrogateKey": {
-                      "description": "isSurrogateKey can only be defined for dimension key column, i.e., when \"isKey\": true. If true, this column is a surrogate key and its value will be generated using increasing – but not necessarily sequential - distinct values. The data type for a surrogate key must be “Long”.\nIf isSurrogateKey is false or not defined, the value for the key column must be provided  together with the rest of the dimension values.",
+                      "description": "isSurrogateKey can only be defined for dimension key column, i.e., when \"isKey\": true. If true, this column is a surrogate key and its value will be generated using increasing, but not necessarily sequential, distinct values. The data type for a surrogate key must be \"Long\".\nIf isSurrogateKey is false or not defined, the value for the key column must be provided together with the rest of the dimension values.",
                       "type": "boolean"
                     },
                     "unknownValue": {
-                      "description": "Unknown value must be the valid value for column data type. Use yyyy-mm-dd format for Date type. If unknown value is not specified it will be set to NULL to any column but the dimension key – the default unknown value for dimension key is 0 (zero).",
+                      "description": "The unknown value must be a valid value for the column data type. Use the yyyy-mm-dd format for the Date type. If the unknown value is not specified, it will be set to NULL for any column except the dimension key; the default unknown value for the dimension key is 0 (zero).",
                       "type": ["string", "null"]
                     },
                     "isNaturalKey": {
-                      "description": "A flag to indicate that a column is a natural key for the dimension. Multiple columns can be defined as natural key to create a compound natural key.",
+                      "description": "A flag to indicate that a column is a natural key for the dimension. Multiple columns can be defined as natural keys to create a compound natural key.",
                       "type": "boolean"
                     },
                     "scdType": {
-                      "description": "Slowly changing dimension column modeling technique: 0 - Retain Original Non-Null Value, 1 - Overwrite, 2 - Add New Row, 3 - Retain Latest Non-Null Value. Default - 1",
+                      "description": "Slowly changing dimension column modeling technique: 0 - Retain Original Non-Null Value, 1 - Overwrite, 2 - Add New Row, 3 - Retain Latest Non-Null Value. Default: 1.",
                       "type": "number",
                       "enum": [0,1,2,3],
                       "customMessage": {
-                        "enum": "The allowed values for \"scdType\" property are 0, 1(default), 2 or 3. 0 - Retain Original Non-Null Value, 1 - Overwrite, 2 - Add New Row, 3 - Retain Latest Non-Null Value"
+                        "enum": "The allowed values for the \"scdType\" property are 0, 1 (default), 2, or 3: 0 - Retain Original Non-Null Value, 1 - Overwrite, 2 - Add New Row, 3 - Retain Latest Non-Null Value."
                       }
                     }
-                  },
-                  "patternProperties": {
-                    "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
                   },
                   "required": [
                     "colName",
                     "colType"
                   ],
                   "allOf": [
+                    { "$ref": "#/$defs/commentFields" },
                     {
                       "if": {
                         "properties": {
@@ -306,7 +300,7 @@
                           "required": ["scdType"]
                         },
                         "customMessage": {
-                          "not": "\"scdType\" is not applicable when \"isKey\" is true "
+                          "not": "\"scdType\" is not applicable when \"isKey\" is true"
                         }
                       }
                     },
@@ -325,7 +319,7 @@
                           "required": ["scdType"]
                         },
                         "customMessage": {
-                          "not": "\"scdType\" is not applicable when \"isNaturalKey\" is true "
+                          "not": "\"scdType\" is not applicable when \"isNaturalKey\" is true"
                         }
                       }
                     },
@@ -342,7 +336,7 @@
                         "description": "'isSurrogateKey' and 'unknownValue' are required for a key column",
                         "required": ["unknownValue", "isSurrogateKey"],
                         "customMessage": {
-                          "required": "\"isSurrogateKey\" and \"unknownValue\" attributes are required when \"isKey\" is true "
+                          "required": "\"isSurrogateKey\" and \"unknownValue\" attributes are required when \"isKey\" is true"
                         }
                       }
                     },
@@ -359,7 +353,7 @@
                         "description": "'unknownValue' is required for a natural key column",
                         "required": ["unknownValue"],
                         "customMessage": {
-                          "required": "\"unknownValue\" is required for a natural key column, e.g., ... \"isNaturalKey\" : true, \"unknownValue\" : \"some-value\" or null ... "
+                          "required": "\"unknownValue\" is required for a natural key column, e.g., ... \"isNaturalKey\" : true, \"unknownValue\" : \"some-value\" or null ..."
                         }
                       }
                     },
@@ -377,10 +371,10 @@
                       "then": {
                         "properties": {
                           "colType": {
-                            "description": "'colType' value must be Long if the column is Surrogate key as surrogate key is derived from Spark monotonically_increasing_id",
+                            "description": "'colType' value must be Long if the column is a surrogate key, as a surrogate key is derived from Spark monotonically_increasing_id.",
                             "const": "Long",
                             "customMessage": {
-                              "const": "\"colType\" must be \"Long\" when dimension key is a surrogate key, i.e., ... \"colType\": \"Long\", \"isSurrogateKey\" : true, ... "
+                              "const": "\"colType\" must be \"Long\" when the dimension key is a surrogate key, i.e., ... \"colType\": \"Long\", \"isSurrogateKey\" : true, ..."
                             }
                           }
                         },
@@ -405,7 +399,7 @@
                     },
                     "minContains": 1,
                     "customMessage": {
-                      "contains": "Dimension's schema does not have natural key defined. At least one column must have \"isNaturalKey\" flag set to true, i.e., ... \"isNaturalKey\": true, ... "
+                      "contains": "Dimension's schema does not have a natural key defined. At least one column must have \"isNaturalKey\" flag set to true, i.e., ... \"isNaturalKey\": true, ..."
                     }
                   },
                   {
@@ -423,12 +417,12 @@
                     "minContains": 1,
                     "maxContains": 1,
                     "customMessage": {
-                      "contains": "Dimension's schema must have one dimension key defined. One and only one column must/can have \"isKey\" flag set to true"
+                      "contains": "Dimension's schema must have a dimension key defined. One, and only one, column must have the \"isKey\" flag set to true."
                     }
                   }
                 ],
                 "customMessage": {
-                  "minItems": "Dimension's schema does not have any columns defined. It must have at least one column"
+                  "minItems": "Dimension's schema does not have any columns defined. It must have at least one column."
                 }
               },
               "unevaluatedProperties": false
@@ -438,9 +432,7 @@
               "isLoad",
               "schema"
             ],
-            "patternProperties": {
-              "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-            },
+            "allOf": [ { "$ref": "#/$defs/commentFields" } ],
             "unevaluatedProperties": false
           }
         },
@@ -449,41 +441,39 @@
           "description": "A section of specifications for attributes common to all fact tables.",
           "properties": {
             "packageName": {
-              "description": "All fact classes described in a configuration must be defined in the same package. Package name is used to dynamically create an instance of a fact class.",
+              "description": "All fact classes described in a configuration must be defined in the same package. The package name is used to dynamically create an instance of a fact class.",
               "type": "string"
             },
             "factNamePattern": {
               "type": "string",
-              "description": "A regular expression pattern for fact table name. Each fact table’s name must match this pattern."
+              "description": "A regular expression pattern for the fact table name. Each fact table's name must match this pattern."
             },
             "fileFactsDestination": {
               "type": "object",
-              "description": "A section to describe a fact table destination file. The file for each fact table will be created and maintained by the ETL library.",
+              "description": "A section that describes a fact table destination file. The file for each fact table will be created and maintained by the ETL library.",
               "properties": {
                 "parquet": {
                   "type": "object",
-                  "description": "File type is parquet for fact table destination."
+                  "description": "The file type for the fact table destination is Parquet."
                 },
                 "path": {
                   "type": "string",
-                  "description": "Defines destination file path for all fact tables. For example, \"path\" : \"/dw/data/dm/FactNamePlaceholder.parquet\". Text FactNamePlaceholder in path must match the factNamePattern above. Text 'FactNamePlaceholder' will be replaced with actual fact table name which also has to match the pattern.",
+                  "description": "Defines the destination file path for all fact tables. For example, \"path\" : \"/dw/data/dm/FactNamePlaceholder.parquet\". The text FactNamePlaceholder in the path must match the factNamePattern above. The text 'FactNamePlaceholder' will be replaced with the actual fact table name, which also has to match the pattern.",
                   "pattern":  "^.*___.*$",
                   "customMessage": {
                     "pattern": "The file name in path for fileFactsDestination must contain three underscores which will be replaced with the name of the fact table"
                   }
                 },
                 "pathWithKeySetters": {
-                  "description": "If defined, DW ETL will create fact table with natural keys used to set fact table keys in addition to regulat fact table. This file is used mostly in development to insure the correct setting on dimension keys on a fact table and troubleshoot the unknown keys. The help in troubleshooting the unknown keys can make this file useful in production. Creating of this file has relatively low performance cost.",
+                  "description": "If defined, DW ETL will create a fact table with the natural keys that were used to set the fact table keys, in addition to the regular fact table. This file is used mostly in development to ensure that dimension keys are set correctly on a fact table and to troubleshoot unknown keys. Its help in troubleshooting unknown keys can make this file useful in production as well. Creating this file has a relatively low performance cost.",
                   "type": "string",
                   "pattern":  "^.*___.*$",
                   "customMessage": {
-                    "pattern": "The file name in pathWithKeySetters for fileFactsDestination must contain three underscores for fact table placeholder which will be replaced with the name of the fact table"
+                    "pattern": "The file name in pathWithKeySetters for fileFactsDestination must contain three underscores as a placeholder, which will be replaced with the name of the fact table"
                   }
                 }
               },
-              "patternProperties": {
-                "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-              },
+              "allOf": [ { "$ref": "#/$defs/commentFields" } ],
               "required": [
                 "parquet",
                 "path"
@@ -491,9 +481,7 @@
               "unevaluatedProperties": false
             }
           },
-          "patternProperties": {
-            "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-          },
+          "allOf": [ { "$ref": "#/$defs/commentFields" } ],
           "required": [
             "packageName",
             "factNamePattern",
@@ -503,21 +491,21 @@
         },
         "facts": {
           "type": "array",
-          "description": "Specifications for fact tables or facts (fact table and fact are used interchangeably). Since facts can be loaded in parallel via independent ETL runs this array can have some facta absent or inactive (i.e., with 'isLoad' flag set to false)",
+          "description": "Specifications for fact tables or facts (fact table and fact are used interchangeably). Since facts can be loaded in parallel via independent ETL runs, this array can have some facts absent or inactive (i.e., with the 'isLoad' flag set to false).",
           "items": {
             "type": "object",
             "properties": {
               "name": {
                 "type": "string",
-                "description": "The name of the fact table. The name must match the pattern defined in factNamePattern attribute."
+                "description": "The name of the fact table. The name must match the pattern defined in the factNamePattern attribute."
               },
               "isLoad": {
                 "type": "boolean",
-                "description": "If set to false the dimension will not be loaded. Set it to false during development to skip loading of some fact table. Can also be used in production to create different configurations to load fact tables in parallel."
+                "description": "If set to false, the fact table will not be loaded. Set it to false during development to skip loading of some fact tables. Can also be used in production to create different configurations to load fact tables in parallel."
               },
               "processingMode": {
                 "type": "string",
-                "description": "The following fact processing modes are supported on subsequent ETL runs:\n•\tREPLACE – new fact table replaces the old one. Fact table can have partition columns (one or more), i.e., columns with isForPartition flag set to true. If partition columns are defined the fact table will be replaced and partitioned.\n•\tREPLACE_PARTITION – this mode is similar to REPLACE, but requires to have partition columns. In this mode new partitions replace old partitions with the same name, but if new partition does not exist for some existing old partitions – the old partitions will remain.\n•\tMERGE – old fact table rows are merged with new based on the merge key columns. All rows in old fact table with the same merge key are replaced with new ones. The old rows with merge keys that do not exist in the new fact table will remain.\n•\tMERGE_PARTITION – this mode is similar to MERGE, only in addition to merge key takes partition column into consideration.\n•\tADD – new rows are added to existing ones. Fact table can have one or more partition columns. If partition columns are defined the new rows are added to respective partitions.\n",
+                "description": "The following fact processing modes are supported on subsequent ETL runs:\n•\tREPLACE – the new fact table replaces the old one. A fact table can have one or more partition columns, i.e., columns with the isForPartition flag set to true. If partition columns are defined, the fact table will be replaced and partitioned.\n•\tREPLACE_PARTITION – this mode is similar to REPLACE, but it requires partition columns. In this mode, new partitions replace old partitions with the same name, but if no new partition exists for some existing old partitions, those old partitions will remain.\n•\tMERGE – old fact table rows are merged with new ones based on the merge key columns. All rows in the old fact table with the same merge key are replaced with the new ones. Old rows with merge keys that do not exist in the new fact table will remain.\n•\tMERGE_PARTITION – this mode is similar to MERGE, but in addition to the merge key it takes the partition column into consideration.\n•\tADD – new rows are added to existing ones. A fact table can have one or more partition columns. If partition columns are defined, the new rows are added to the respective partitions.\n",
                 "enum": [
                   "REPLACE",
                   "REPLACE_PARTITION",
@@ -531,20 +519,20 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Ids of staging sources used to load this fact table. DW ETL will call a loadFact override for each source. If there are no staging sources loadFact will be called just once."
+                "description": "Ids of staging sources used to load this fact table. DW ETL will call a loadFact override for each source. If there are no staging sources, loadFact will be called just once."
               },
               "dimSources": {
                 "type": "array",
-                "description": "Other dimensions that are used to load this fact table. This dimensions must be distingushed from dimentions used to set key. The dimension needs to be listed here is it used to load fact values as opposed to setting keys. Dimensions to set keys are defined in schema.",
+                "description": "Other dimensions that are used to load this fact table. These dimensions must be distinguished from dimensions used to set keys. A dimension needs to be listed here if it is used to load fact values, as opposed to setting keys. Dimensions used to set keys are defined in the schema.",
                 "items": {
                   "type": "object",
                   "properties": {
                     "name": {
                       "type": "string",
-                      "description": "Name of the dimension."
+                      "description": "The name of the dimension."
                     },
                     "schema": {
-                      "description": "Specifications for dimension columns used in loading fact table",
+                      "description": "Specifications for dimension columns used in loading the fact table.",
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -554,9 +542,7 @@
                             "type": "string"
                           }
                         },
-                        "patternProperties": {
-                          "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                        },
+                        "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                         "required": [
                           "colName"
                         ],
@@ -568,73 +554,76 @@
                   "required": [
                     "name"
                   ],
-                  "patternProperties": {
-                    "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                  },
+                  "allOf": [ { "$ref": "#/$defs/commentFields" } ],
                   "unevaluatedProperties": false
                 }
               },
               "schema": {
-                "description": "Specifications for fact columns.\nThe fact table is constructed from schema using following rule:\n•\tIf \"isForPartition\" column or columns are defined the fact table will be partioned on this columns using Spark partitioning feature.\n•\tDistinct \"foreignKey\" values will be used to create fact table foreign keys. If multiple columns are needed to set a foreign key, the schema would have multiple elements with the same value of a foreign key – one for each column needed to asset a key. For example, if there are two columns from the underlying dimension are needed to set a key, the fact table schema will have two elements with the same value of \"foreignKey\".\n•\tColumns with \"isMeasure\" attribute set will be added to a fact table as measures\n",
+                "description": "Specifications for fact columns.\nThe fact table is constructed from the schema using the following rules:\n•\tIf one or more \"isForPartition\" columns are defined, the fact table will be partitioned on these columns using the Spark partitioning feature.\n•\tDistinct \"foreignKey\" values will be used to create the fact table foreign keys. If multiple columns are needed to set a foreign key, the schema will have multiple elements with the same foreign key value, one for each column needed to set the key. For example, if two columns from the underlying dimension are needed to set a key, the fact table schema will have two elements with the same \"foreignKey\" value.\n•\tColumns with the \"isMeasure\" attribute set will be added to the fact table as measures.\n",
                 "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
                     "colName": {
-                      "description": "Name of the column for the result of select in loadFact method. This will be the name of the column for measures (i.e., when \"isMeasure\": true), but will not be a name of the foreign key column. See \"foreignKey\" attribute for names of the foreign keys" ,
+                      "description": "The name of the column for the result of the select in the loadFact method. This will be the name of the column for measures (i.e., when \"isMeasure\": true), but not the name of the foreign key column. See the \"foreignKey\" attribute for the names of the foreign keys." ,
                       "type": "string"
                     },
                     "colType": {
-                      "description": "Type of the column whose name is defined in \"colName\". A data type of a measure column must be Double, Short, Integer or Long. The type of foreign keys is determined by the type of the respective key on the underlying dimension",
+                      "description": "The type of the column whose name is defined in \"colName\". The data type of a measure column must be Double, Short, Integer, or Long. The type of a foreign key is determined by the type of the respective key in the underlying dimension.",
                       "type": "string",
                       "enum": [ "Short", "Integer", "Long", "Date", "Timestamp", "String", "Double" ]
                     },
                     "isForPartition": {
-                      "description": "A flag to indicate that this column is used for partitioning fact data. For example, for column { \"colName\" : \"SeasonYear\", \"colType\" : \"Integer\", \"isForPartition\" : true } the fact directory structure would look like below\n\nFactPlays.parquet\n\tSeasonYear=2013\n\tSeasonYear=2014\n\tSeasonYear=2015\n\tSeasonYear=2016\n\tSeasonYear=2017\n\nTo query partitioned Fact tables in, for example Apache Drill, use syntax like this\n\nselect * from dfs.`fact-file-path/FactPlay.parquet` where dir0=’SeasonYear=2016’ \n",
+                      "description": "A flag to indicate that this column is used for partitioning fact data. For example, for column { \"colName\" : \"SeasonYear\", \"colType\" : \"Integer\", \"isForPartition\" : true } the fact directory structure would look like this:\n\nFactPlays.parquet\n\tSeasonYear=2013\n\tSeasonYear=2014\n\tSeasonYear=2015\n\tSeasonYear=2016\n\tSeasonYear=2017\n\nTo query partitioned fact tables in, for example, Apache Drill, use syntax like this:\n\nselect * from dfs.`fact-file-path/FactPlay.parquet` where dir0='SeasonYear=2016'\n",
                       "type": "boolean"
                     },
                     "isMergeKey": {
-                      "description": "A flag to indicate that the column is used for merge of fact data during subsequent loads. All fact table records that have a merge key value that is present in a new fact table will be deleted and replaced with new values",
+                      "description": "A flag to indicate that the column is used for merging fact data during subsequent loads. All fact table records whose merge key value is present in the new fact table will be deleted and replaced with the new values.",
                       "type": "boolean"
                     },
                     "isEffDateForTypeTwo": {
-                      "description": "This flag can be set on a column of Date type to designate a column as an effective date for a dimension with scd type 2 columns. The column will be used to set the key of dimension via equation:  eff-date-for-type-two-column between dimension-row-start-date and dimension-row-end-date. Only one column in fact table schema can have this attribute set to true",
+                      "description": "This flag must be set on a column of Date type to designate a column as the effective date if fact table references a dimension with SCD type 2 column. Only one column in the fact table schema can have this attribute set to true.",
                       "type": "boolean"
                     },
                     "isForSettingForeignKey": {
-                      "description": "When isForSettingForeignKey is set, this column is used to set a foreign key from a dimension on a fact row. The column is either a part of natural dimension key or some other column in a dimension that is used in a custom logic to set a foreign dimension key.\nIf this attribute of a column is set to true, there should be three more properties defined: foreignKey, underlyingDim, and underlyingDimCol. The underlyingDimCol is optional. \n\nFor example, if some dimension has three natural key columns that comprise a unique compound key, in the schema there would be three columns  - one for each natural key – to set one foreign key on the resulting fact table. \n\nIf underlyingDimCol is not defined the setForeignKeyOnFactTable method must be overridden to implement custom logic for setting the foreign key on the fact table\n",
+                      "description": "When isForSettingForeignKey is set, this column is used to set a foreign key from a dimension on a fact row. The column is either part of the natural dimension key or some other column in a dimension that is used in custom logic to set a foreign dimension key.\nIf this attribute of a column is set to true, there should be two more properties defined, foreignKey and underlyingDim, plus the optional underlyingDimCol.\n\nFor example, if a dimension has three natural key columns that comprise a unique compound key, the schema would have three columns, one for each natural key, to set one foreign key on the resulting fact table.\n\nIf underlyingDimCol is not defined, the setForeignKeyOnFactTable method must be overridden to implement custom logic for setting the foreign key on the fact table.\n",
                       "type": "boolean"
                     },
                     "foreignKey": {
-                      "description": "The name of the foreign key column on the fact table. If the foreign key is set using multiple fields (compound key) from the underlying dimension, there will be multiple schema elements with the same \"foreignKey\" value. There will be only one column with that name in the fact table",
+                      "description": "The name of the foreign key column on the fact table. If the foreign key is set using multiple fields (compound key) from the underlying dimension, there will be multiple schema elements with the same \"foreignKey\" value. There will be only one column with that name in the fact table.",
                       "type": "string"
                     },
                     "underlyingDim": {
-                      "description": "The name of the dimension with the primary key for the the given \"foreignKey\"",
+                      "description": "The name of the dimension with the primary key for the given \"foreignKey\".",
                       "type": "string"
                     },
                     "underlyingDimCol": {
-                      "description": "The name of the column in the underlying dimension that is used to set given \"foreignKey\". If all underlying dimension columns have isNaturalKey set to true, the default implementation of setForeignKeyOnFactTable will be used, otherwise this method will have to be overridden in the corresponding dimension class. ",
+                      "description": "The name of the column in the underlying dimension that is used to set the given \"foreignKey\". If all underlying dimension columns have isNaturalKey set to true, the default implementation of setForeignKeyOnFactTable will be used, otherwise this method will have to be overridden in the corresponding dimension class.",
                       "type": "string"
                     },
                     "isMeasure": {
-                      "description": "This flag designates a column as a fact table measure (or fact). The measure column must be one of the numeric types – Float, Short, Integer, or Long.",
+                      "description": "This flag designates a column as a fact table measure (or fact). The measure column must be one of the numeric types: Float, Short, Integer, or Long.",
                       "type": "boolean"
                     }
                   },
-                  "patternProperties": {
-                    "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-                  },
                   "allOf": [
+                    { "$ref": "#/$defs/commentFields" },
                     {
                       "if": {
-                        "required": ["isForSettingForeignKey"]
+                        "properties": {
+                          "isForSettingForeignKey": {
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "isForSettingForeignKey"
+                        ]
                       },
                       "then": {
-                        "description": "If this attribute of a column is set to true, there should be three more properties defined: foreignKey, underlyingDim, and underlyingDimCol. The underlyingDimCol is optional.",
+                        "description": "If the \"isForSettingForeignKey\" attribute of a column is set to true, there should be two more properties defined, foreignKey and underlyingDim, plus the optional underlyingDimCol.",
                         "required": ["foreignKey", "underlyingDim"],
                         "customMessage": {
-                          "required": "\"foreignKey\", \"underlyingDim\", and optionally \"underlyingDimCol\" are required when \"isForSettingForeignKey\" is true. If \"underlyingDimCol\" is not defined then setForeignKeyOnFactTable method must be overridden in class a class of a dimension defined in \"underlyingDim\""
+                          "required": "\"foreignKey\" and \"underlyingDim\" are required, and \"underlyingDimCol\" is optional, when \"isForSettingForeignKey\" is true. If \"underlyingDimCol\" is not defined, the setForeignKeyOnFactTable method must be overridden in the class of the dimension defined in \"underlyingDim\"."
                         }
                       }
                     },
@@ -652,7 +641,7 @@
                           "colType": {
                             "enum": ["Double" , "Short", "Integer", "Long"],
                             "customMessage": {
-                              "enum": "For columns that are measures (\"isMeasure\": true) the column type can only be one of the numeric types: \"Double\" , \"Short\", \"Integer\", \"Long\" "
+                              "enum": "For columns that are measures (\"isMeasure\": true) the column type can only be one of the numeric types: \"Double\", \"Short\", \"Integer\", or \"Long\"."
                             }
                           }
                         },
@@ -665,13 +654,31 @@
                     "colType"
                   ],
                   "unevaluatedProperties": false
-                }
+                },
+                "allOf" : [
+                  {
+                    "contains": {
+                      "type": "object",
+                      "required": [
+                        "isEffDateForTypeTwo"
+                      ],
+                      "properties": {
+                        "isEffDateForTypeTwo": {
+                          "const": true
+                        }
+                      }
+                    },
+                    "minContains": 0,
+                    "maxContains": 1,
+                    "customMessage": {
+                      "contains": "Fact table's schema has more than one column with the \"isEffDateForTypeTwo\" flag set to true. Only one Date column can have this flag set; it is used to look up the matching dimension row for SCD Type 2 columns, based on the row’s start and end effective dates."
+                    }
+                  }
+                ]
               },
               "unevaluatedProperties": false
             },
-            "patternProperties": {
-              "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-            },
+            "allOf": [ { "$ref": "#/$defs/commentFields" } ],
             "required": [
               "name",
               "isLoad",
@@ -682,6 +689,7 @@
         }
       },
       "allOf": [
+        { "$ref": "#/$defs/commentFields" },
         {
           "if": {
             "properties": {
@@ -725,9 +733,6 @@
           }
         }
       ],
-      "patternProperties": {
-        "^__": { "type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "Comment field begins with two underscores. There can be any number of comment fields." }
-      },
       "required": [
         "jobType",
         "isInitialLoad"

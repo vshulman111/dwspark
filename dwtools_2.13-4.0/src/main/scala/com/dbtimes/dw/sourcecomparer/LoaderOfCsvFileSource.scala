@@ -19,28 +19,27 @@ package com.dbtimes.dw.sourcecomparer
 
 import com.dbtimes.dw.common._
 import scala.util.chaining._
-import org.apache.spark.sql.{DataFrame, SparkSession}
+import org.apache.spark.sql.{DataFrame, Dataset, SparkSession}
 import LogFile.{dwlogger => comparerLog}
+import org.apache.spark.sql.types.{StringType, StructField, StructType}
+import com.dbtimes.dw.common.DataFrameHelper.DataFrameImplicits
 
 private[sourcecomparer] class LoaderOfCsvFileSource(private val scenario: ScenarioConfig, private val isLeftSource: Boolean) extends ScenarioSourceLoader {
 
-  private[sourcecomparer] def loadSource( ): DataFrame = {
-    val spark = SparkSession.builder().getOrCreate() // this gets previously created session
-    val sourceFilePath = scenario.getSourceFilePath( isLeftSource )
+  private[sourcecomparer] def loadSource(): DataFrame = {
+    val sourceFilePath = scenario.getSourceFilePath(isLeftSource)
 
-    val csvOptions = scenario.getCsvOptions( isLeftSource )
+    val csvOptions = scenario.getCsvOptions(isLeftSource)
+    val scenarioSchema: StructType = scenario.getSchema(isLeftSource)
 
-    comparerLog.info("** Processing .CSV file " + sourceFilePath)
-    val df = spark
-      .read.format("com.databricks.spark.csv")
-      .options( csvOptions )
-      .pipe(q => if ( !(csvOptions.contains("inferSchema") && csvOptions.get("inferSchema").get.toBoolean == true) ) q.schema(scenario.getSchema(isLeftSource)) else q) // The optional call
-      .load(sourceFilePath)
+    val sourceFilePathOrData: Either[String, Dataset[String]] = Left( sourceFilePath )
+    val df = DataFrameHelper.loadCsvFile( sourceFilePathOrData, csvOptions, scenarioSchema )
 
     if (scenario.getIsDebugDwLib) {
-      df.show(60)
+      df.show(10)
+      df.printSchema()
     }
 
-    createSubsetToCompare( scenario, isLeftSource, df )
+    createSubsetToCompare(scenario, isLeftSource, df )
   }
 }

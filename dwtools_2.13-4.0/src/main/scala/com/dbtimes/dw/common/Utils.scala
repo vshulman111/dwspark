@@ -51,6 +51,16 @@ object Utils {
     appConfig
   }
 
+  def applyConfigOverrides(initialConfig: Config, configOverrides: Array[String] ): Config = {
+    val appConfig = configOverrides.foldLeft(initialConfig) {
+      case (currConfig, configOverride) => ConfigFactory.parseString(configOverride)
+        .withFallback(currConfig) // merge with main configuration
+        .resolve() // process variable substitutions (${...}).
+    }
+
+    appConfig
+  }
+
   def createFileNameWithCurrentTimestamp(filePathDest: String, sourceFilePathOrUrl: String, defaultFileName: String, defaultFileExtension: String = "", timestampAsPrefix: Boolean = false  ): String = {
     FileHelper.createFileNameWithCurrentTimestamp(filePathDest, sourceFilePathOrUrl, defaultFileName, defaultFileExtension, timestampAsPrefix )
   }
@@ -67,5 +77,7 @@ object Utils {
 
     defaultFS.startsWith("file:")
   }
+
+  def loadConfigFromExternalFile(spark: SparkSession, configUri: String): Config = FileHelper.loadConfigFromExternalFile(spark, configUri)
 
 }

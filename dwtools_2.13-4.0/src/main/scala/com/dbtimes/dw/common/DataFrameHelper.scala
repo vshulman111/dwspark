@@ -27,17 +27,18 @@ import java.util.Calendar
 import java.util.{Date, Properties}
 import com.typesafe.config.{Config, ConfigValue}
 import org.apache.commons.io.FilenameUtils
-import org.apache.spark.sql.{DataFrame, Row, SparkSession}
+import org.apache.spark.sql.{Column, DataFrame, Dataset, Row, SparkSession}
 import org.apache.spark.sql.types._
 import org.apache.spark.sql.functions._
 import org.apache.spark.sql.catalyst.parser.CatalystSqlParser
 import org.apache.spark.sql.functions.{col, max, udf}
-import org.apache.spark.sql.types.{StringType, StructField, StructType}
+import org.apache.spark.sql.types.{StringType, StructField, StructType, TimestampType}
 import org.apache.spark.sql.catalyst.expressions.Cast
 import org.apache.spark.storage.StorageLevel
 
 import scala.collection.mutable
 import scala.util.matching.Regex
+import scala.util.chaining._
 import com.dbtimes.dw.common.MiscHelper.getDateFormatted
 
 private[dw] object DataFrameHelper {
@@ -305,9 +306,9 @@ private[dw] object DataFrameHelper {
    *         - List of missing columns
    *         - Map of column names with type changes: column name mapped to new column type
    */
-  def compareNewSchemaWithBase( newSchema: StructType, baseSchema: StructType ): ( List[String], List[String], Map[String, DataType] ) = {
+  def compareNewSchemaWithBase(newSchema: StructType, baseSchema: StructType): (List[String], List[String], Map[String, DataType]) = {
     val fieldsBase = baseSchema.fields.map(f => (f.name, f.dataType))
-    val fieldsNew  = newSchema.fields.map(f => (f.name, f.dataType))
+    val fieldsNew = newSchema.fields.map(f => (f.name, f.dataType))
 
     val fieldNamesBase = fieldsBase.map(_._1).toList
     val fieldNamesNew = fieldsNew.map(_._1).toList
@@ -324,8 +325,58 @@ private[dw] object DataFrameHelper {
 
     val fieldsWithChangedType = fieldsNew.filter { case (key, _) => fieldsNamesWithChangedType.toSet.contains(key) }
 
-    ( addedColumns, deletedColumns, fieldsWithChangedType.toMap )
+    (addedColumns, deletedColumns, fieldsWithChangedType.toMap)
   }
+
+  private def toTimestampMulti(col: Column, timestampFormats: Seq[String]): Column = {
+    val attempts = timestampFormats.map(fmt => try_to_timestamp(col, lit(fmt)))
+    // Last resort: Spark's own ISO-8601 cast, which returns NULL instead of failing
+    // coalesce(attempts :+ col.try_cast(TimestampType): _*)  - I do not want to use try_cast
+    // because it would result in NULL. I want the cast to fail so I can find a solution for bad data
+    val candidates = attempts :+ col.cast(TimestampType)
+    val colNew = coalesce(candidates: _*)
+    colNew
+  }
+
+  private def toDateMulti(col: Column, dateFormats: Seq[String]): Column = {
+    val attempts = dateFormats.map(fmt => try_to_timestamp(col, lit(fmt)).cast(DateType) )
+    val candidates = attempts :+ col.cast(DateType)
+    val colNew = coalesce(candidates: _*)
+    colNew
+  }
+
+  def loadCsvFile( sourceFilePathOrData: Either[String, Dataset[String]], csvOptions: Map[String,String], destinationSchema: StructType ): DataFrame = {
+    val spark = SparkSession.builder().getOrCreate() // this gets previously created session
+    val isInferSchema = csvOptions.contains("inferSchema") && csvOptions.get("inferSchema").get.toBoolean == true
+
+    val hasFormats: Boolean = destinationSchema.fields.exists(_.metadata.contains("formats"))
+    // Replace all types with string type
+    // If schema is inferred, then stringSchema will not be used to read csv file, and the defined schema will be used in the secondpass
+    // to adjust data types
+    // stringSchema will be the same as destinationSchema (defined in config ) if there are no formats
+    val stringSchema = StructType(destinationSchema.fields.map(f =>
+            if (f.metadata.contains("formats")) f.copy(dataType = StringType) else f))
+
+    val reader = spark.read
+      .options(csvOptions)
+      .pipe(q => if (!isInferSchema) q.schema(stringSchema) else q) // The optional call
+
+    val df: DataFrame = sourceFilePathOrData match {
+      case Left(path)     => {
+        appLog.info("** Reading .CSV file " + path)
+        reader.csv(path)
+      }
+      case Right(dataset) => {
+        appLog.info("** Reading .CSV file from in memory string")
+        reader.csv(dataset)
+      }
+    }
+
+    // If schema defined in addition to inferSchema, use defined schema to override data types
+    df.adjustColumnTypesForColumnsWithFormats( isInferSchema, hasFormats, destinationSchema )
+  }
+
+
 
   /**
    * df source DataFrame
@@ -360,7 +411,7 @@ private[dw] object DataFrameHelper {
       val allNullable: Boolean = schema.fields.forall(_.nullable)
       val allNotNullable: Boolean = schema.fields.forall(!_.nullable)
 
-      if ( allNullable && nullable || allNotNullable && !nullable ) {
+      if (allNullable && nullable || allNotNullable && !nullable) {
         df
       }
       else {
@@ -385,15 +436,23 @@ private[dw] object DataFrameHelper {
     def selectInCorrectOrderCastToCorrectTypeAndMakeNullable(newSchema: StructType): DataFrame = {
       val dfSchema: StructType = df.schema
       val allNullable: Boolean = dfSchema.fields.forall(_.nullable)
-      if ( !compareFieldNamesTypesOrder( dfSchema, newSchema ) || !allNullable ) {
+      if (!compareFieldNamesTypesOrder(dfSchema, newSchema) || !allNullable) {
         val orderedAndCastedCols = newSchema.fields.map(f => {
           val dfFieldAsOption = dfSchema.find(_.name == f.name)
-          require( dfFieldAsOption.isDefined)
+          require(dfFieldAsOption.isDefined)
           val dfField = dfFieldAsOption.get
-          if ( dfField.nullable && dfField.dataType.typeName == f.dataType.typeName )
+          if (dfField.nullable && dfField.dataType.typeName == f.dataType.typeName)
             col(f.name)
-          else if ( dfField.nullable && dfField.dataType.typeName != f.dataType.typeName )
-            col(f.name).cast(f.dataType).as(f.name)
+          else if (dfField.nullable && dfField.dataType.typeName != f.dataType.typeName) {
+            f.dataType match {
+              case TimestampType if dfSchema(f.name).dataType == StringType && f.metadata.contains("formats") =>
+                toTimestampMulti(col(f.name), f.metadata.getStringArray("formats").toSeq).as(f.name)
+              case DateType if dfSchema(f.name).dataType == StringType && f.metadata.contains("formats") =>
+                toDateMulti(col(f.name), f.metadata.getStringArray("formats").toSeq).as(f.name)
+              case _ =>
+                col(f.name).cast(f.dataType).as(f.name)
+            }
+          }
           else
             when(col(f.name).isNotNull, col(f.name).cast(f.dataType)).otherwise(lit(null).cast(f.dataType)).as(f.name)
         }
@@ -402,6 +461,36 @@ private[dw] object DataFrameHelper {
       }
       else
         df.persist(StorageLevel.MEMORY_AND_DISK)
+    }
+
+    /**
+     *
+     * @param isSchemaInferredInLoadedDf
+     * @param schemaHasFormats
+     * @param newSchema - new schema can be complete (when the inferSchema is false)
+     *                  or partial (when the inferSchema is true and some of the column types need to be corrected based on format)
+     * @return
+     */
+    def adjustColumnTypesForColumnsWithFormats(isSchemaInferredInLoadedDf: Boolean, schemaHasFormats: Boolean, newSchema: StructType): DataFrame = {
+      // If schema is defined in config file in addition to inferSchema,
+      // use that schema to override data types. It is expected that the schema has "formats"
+      // property to hadle unexpected formats or bad data
+      if ( ( isSchemaInferredInLoadedDf || schemaHasFormats ) && newSchema.nonEmpty) {
+        val dfSchema: StructType = df.schema
+        //
+        // Build a lookup from name in supplied schema to field
+        val newSchemaByFieldName: Map[String, StructField] =
+          newSchema.fields.map(f => f.name -> f).toMap
+        // Map over the fields of existing dfSchema
+        // and swap in the field from scenarioSchema when a name matches.
+        val mergedSchema = StructType(
+          dfSchema.fields.map(f => newSchemaByFieldName.getOrElse(f.name, f))
+        )
+        df.selectInCorrectOrderCastToCorrectTypeAndMakeNullable(mergedSchema)
+      }
+      else {
+        df
+      }
     }
 
   }

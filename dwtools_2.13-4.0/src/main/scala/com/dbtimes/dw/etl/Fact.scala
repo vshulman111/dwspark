@@ -494,13 +494,15 @@ abstract class Fact(private val factName: String)
 
     if (isInitialLoad) {
       FileHelper.saveDataFrameAsParquet(dfFactWithMetadataCols, factFilePath, columnsPartitionBy = configDwEtl.getPartitionByCols(factName))
-    } else {
+    }
+    else {
       if (!FileHelper.isDirectoryOrFileExists(factFilePath)) {
         // This is the scenario when the fact partition is loaded for the first time in parallel. We cannot specify "isInitialLoad"  on all partitions because
         // it will trigger the deletion of entire fact table, so the "isInitialLoad" in the configuration is set to false so the fact file is not deleted.
         // The partition does not exist so there is no need to do the merge - just need to create it
         FileHelper.saveDataFrameAsParquetReplacePartitions(dfFactWithMetadataCols, factFilePath, columnsPartitionBy = configDwEtl.getPartitionByCols(factName))
-      } else {
+      }
+      else {
         val dfOldFactForChangedPartitions = if (configDwEtl.getIsFactsDestinationParquet) {
           val dfOldFact = sparkModelObject.read.format("org.apache.spark.sql.execution.datasources.parquet.ParquetFileFormat")
             .load(factFilePath)

@@ -18,7 +18,7 @@
 package com.dbtimes.dw.sourceloader
 
 import com.dbtimes.dw.common._
-import scala.util.matching.Regex
+import com.dbtimes.dw.common.DataFrameHelper.DataFrameImplicits
 import scala.util.chaining._
 import java.util.{Calendar, Date}
 import org.apache.spark.sql.SparkSession
@@ -104,6 +104,7 @@ private[sourceloader] class ProcessorOfCsvFileSource(private val action: LoadAct
 
   private[sourceloader] def processFile(sourceFilePathOrData: String): Boolean = {
     val spark = SparkSession.builder().getOrCreate() // this gets previously created session
+    spark.catalog.clearCache()
 
     val isPassedValueFilePath = if( ( action.getIsFileSourceCustomLocation && action.getIsSourceFileMethodReturnsFilePath ) || !action.getIsFileSourceCustomLocation ) true else false
     val isPassedValueFileData = if( action.getIsFileSourceCustomLocation && action.getIsSourceFileMethodReturnsFileData ) true else false
@@ -122,11 +123,9 @@ private[sourceloader] class ProcessorOfCsvFileSource(private val action: LoadAct
       }
 
       val dfNewData = if ( isPassedValueFilePath ) {
-          spark
-            .read.format("com.databricks.spark.csv")
-            .options( csvOptions )
-          .pipe(q => if ( !(csvOptions.contains("inferSchema") && csvOptions.get("inferSchema").get.toBoolean == true) ) q.schema(action.getSchema) else q) // The optional call
-            .load(sourceFilePathOrData)
+
+        val filePathOrData: Either[String, Dataset[String]] = Left( sourceFilePathOrData )
+        DataFrameHelper.loadCsvFile( filePathOrData, csvOptions, action.getSchema )
       }
       else if ( isPassedValueFileData ) {
         import spark.implicits._
@@ -141,14 +140,8 @@ private[sourceloader] class ProcessorOfCsvFileSource(private val action: LoadAct
           .toSeq
           .toDS()
 
-        val df = spark
-          .read // .format("com.databricks.spark.csv")
-          .options( csvOptions )
-          // .option("quote", "\"")     // this is default, can be overwritten in config
-          // .option("escape", "\"")     // escape should be defined if it is not the default escape character
-          // .option("multiLine", true)  // multiLine should be defined in configuration
-          .pipe(q => if ( !(csvOptions.contains("inferSchema") && csvOptions.get("inferSchema").get.toBoolean == true) ) q.schema(action.getSchema) else q) // The optional call
-          .csv(ds)
+        val filePathOrData: Either[String, Dataset[String]] = Right( ds )
+        val df = DataFrameHelper.loadCsvFile( filePathOrData, csvOptions, action.getSchema )
 
         val fileName = FileHelper.createFileNameWithCurrentTimestamp( action.getProcessedFilesDir.get, action.getDestinationFilePath, "custom_csv_file" )
         FileHelper.saveDataFrameAsCsv(fileName, df)

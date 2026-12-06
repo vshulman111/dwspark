@@ -27,6 +27,9 @@ import org.apache.hadoop.fs.{FileSystem, Path => HadoopPath}
 import org.apache.spark.sql.{DataFrame, Row, SparkSession}
 import org.apache.commons.io.FilenameUtils
 import org.apache.spark.storage.StorageLevel
+import com.typesafe.config.{ConfigFactory, Config, ConfigParseOptions, ConfigSyntax}
+import java.io.{BufferedReader, InputStreamReader}
+import java.nio.charset.StandardCharsets
 
 private[dw] object FileHelper {
   /**
@@ -393,10 +396,10 @@ private[dw] object FileHelper {
     }
   }
 
-  def isFileExistsAndEmpty(filePath: String): Boolean = {
+  def isFileExistsAndSmallerThanSize(filePath: String, maxSize: Int = 0 ): Boolean = {
     val spark = SparkSession.builder().getOrCreate() // this gets previously created session
     val fs = FileSystem.get(spark.sparkContext.hadoopConfiguration)
-    if (isDirectoryOrFileExists(filePath) && fs.getFileStatus(new HadoopPath(filePath)).getLen == 0)
+    if (isDirectoryOrFileExists(filePath) && fs.getFileStatus(new HadoopPath(filePath)).getLen <= maxSize)
       true
     else
       false
@@ -493,6 +496,33 @@ private[dw] object FileHelper {
     newFile.close()
 
     filePath
+  }
+
+  def loadConfigFromExternalFile(spark: SparkSession, configUri: String): Config = {
+    val path = new HadoopPath(configUri)
+    val fs = FileSystem.get(spark.sparkContext.hadoopConfiguration)
+
+    // Explicitly tell Typesafe Config the syntax (CONF = HOCON, JSON, or PROPERTIES)
+    // because a Reader does not carry a file extension for auto-detection.
+    val parseOptions = ConfigParseOptions.defaults()
+      .setSyntax(ConfigSyntax.CONF)
+      .setOriginDescription(configUri) // Improves error messages if parsing fails
+
+    val inputStream = fs.open(path)
+    val reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8))
+
+    try {
+      // 1. Parse the stream
+      val parsedConfig = ConfigFactory.parseReader(reader, parseOptions)
+
+      // 2. Fallback to default application.conf / reference.conf inside the JAR (optional)
+      // 3. Call .resolve() to evaluate ${...} variable substitutions
+      parsedConfig
+        .withFallback(ConfigFactory.load())
+        .resolve()
+    } finally {
+      reader.close() // Also closes the underlying inputStream
+    }
   }
 
 }

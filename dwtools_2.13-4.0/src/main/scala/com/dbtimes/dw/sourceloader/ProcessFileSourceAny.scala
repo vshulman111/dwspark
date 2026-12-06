@@ -28,11 +28,13 @@ import scala.jdk.CollectionConverters._
 import scala.util.chaining._
 import org.apache.commons.io.FilenameUtils
 import org.apache.hadoop.fs.{FileSystem, Path => HadoopPath}
-import org.apache.spark.sql.SparkSession
+import org.apache.spark.sql.{Dataset, SparkSession }
+import org.apache.spark.sql.types.StructType
 import org.apache.spark.sql.{DataFrame, Row, SparkSession}
 import org.apache.commons.codec.binary.Base64
 
 import com.dbtimes.dw.common._
+import com.dbtimes.dw.common.DataFrameHelper.DataFrameImplicits
 
 private[sourceloader] trait ProcessFileSourceAny {
 
@@ -132,24 +134,18 @@ private[sourceloader] trait ProcessFileSourceAny {
         val rdd = spark.sparkContext.parallelize(Seq(response.mkString))
 
         import spark.implicits._
-        val df = spark
-          .read.format("com.databricks.spark.csv")
-          .options(csvOptions)
-          .pipe(q => if ( !(csvOptions.contains("inferSchema") && csvOptions.get("inferSchema").get.toBoolean == true) ) q.schema(action.getSchema) else q) // The optional call
-          .csv(spark.createDataset(rdd))
 
-        saveDataFrameFromInternetToCsvFile(df, action.getProcessedFilesDir.get, url.toString)
+        val filePathOrData: Either[String, Dataset[String]] = Right( spark.createDataset(rdd) )
+        val df = DataFrameHelper.loadCsvFile( filePathOrData, csvOptions, action.getSchema )
+        saveDataFrameFromInternetToCsvFile(df, action.getProcessedFilesDir.get, url.toString )
       }
       else {
 
         val fileUrl = action.getSourceFileUrl
-        val df = spark
-          .read
-          .options(csvOptions)
-          .pipe(q => if ( !(csvOptions.contains("inferSchema") && csvOptions.get("inferSchema").get.toBoolean == true) ) q.schema(action.getSchema) else q) // The optional call
-          .csv(fileUrl)
+        val filePathOrData: Either[String, Dataset[String]] = Left( fileUrl )
+        val df = DataFrameHelper.loadCsvFile( filePathOrData, csvOptions, action.getSchema )
 
-        saveDataFrameFromInternetToCsvFile(df, action.getProcessedFilesDir.get, fileUrl)
+        saveDataFrameFromInternetToCsvFile(df, action.getProcessedFilesDir.get, fileUrl )
       }
     }
     finally {
@@ -160,7 +156,7 @@ private[sourceloader] trait ProcessFileSourceAny {
     fileName
   }
 
-  private def saveDataFrameFromInternetToCsvFile(df: DataFrame, filePathToSaveTo: String, filePathOrUrl: String): String = {
+  private def saveDataFrameFromInternetToCsvFile(df: DataFrame, filePathToSaveTo: String, filePathOrUrl: String ): String = {
     val fileName = FileHelper.createFileNameWithCurrentTimestamp(filePathToSaveTo, filePathOrUrl, "internet_csv_file" )
     FileHelper.saveDataFrameAsCsv(fileName, df)
   }

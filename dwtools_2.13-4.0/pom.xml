@@ -6,10 +6,10 @@
 
     <groupId>com.dbtimes</groupId>
     <artifactId>dwtools_2.13-4.0</artifactId>
-    <version>1.1.0</version>
+    <version>1.1.1</version>
 
 	<name>Data Warehouse Tools For Spark</name>
-	<description>dwtools used to implement Data Warehouse that follows Kimball Dimensional modeling approach on Spark</description>
+	<description>The dwtools library lets you implement a Kimball-style dimensional data warehouse on Spark.</description>
 	<url>https://www.dbtimes.com/frameworks.htm</url>
 
 	<licenses>
@@ -30,10 +30,10 @@
 
 	<scm>
 		<!-- The read-only connection string for Maven to fetch metadata -->
-		<connection>scm:git:git://://github.com</connection>
+        <connection>scm:git:https://github.com/vshulman111/dwspark.git</connection>
 		
 		<!-- The developer connection string for SSH access -->
-		<developerConnection>scm:git:ssh://://github.com</developerConnection>
+        <developerConnection>scm:git:ssh://git@github.com/vshulman111/dwspark.git</developerConnection>
 		
 		<!-- The public browser link targeted specifically at the dwtools directory -->
 		<url>https://github.com/vshulman111/dwspark/tree/main/dwtools_2.13-4.0</url>

@@ -21,9 +21,9 @@ import java.text.SimpleDateFormat
 import java.text.DateFormat
 import java.util.Date
 
-import com.typesafe.config.Config
+import com.typesafe.config.{Config, ConfigList, ConfigObject, ConfigValue, ConfigValueType}
 import org.apache.spark.sql.catalyst.parser.CatalystSqlParser
-import org.apache.spark.sql.types.{StructField, StructType}
+import org.apache.spark.sql.types.{StructField, StructType, Metadata, MetadataBuilder}
 
 import scala.jdk.CollectionConverters._ // is needed for .asScala method when getting a list
 import scala.collection.immutable.{ListMap}
@@ -32,6 +32,83 @@ import org.apache.spark.sql.types._
 
 
 private[dw] class ConfigDwJobsCommon {
+
+  // Keys that are used to build the StructField itself and are not copied to metadata
+  private val NotMetadataKeys = Set("colName", "colType", "isNullable")
+
+  /**
+   *
+   * @param obj
+   * @param excluded - list of keys to exclude from metadata
+   * @return
+   *
+   * Type mapping: strings, booleans and nested objects map directly. Integers become Long and other
+   * numbers become Double, because that is all Metadata stores. Arrays must be homogeneous,
+   * which is why the mixed case falls back to strings.
+   *
+   * Reading values later:
+   * val f = schema("game_date")
+   * if (f.metadata.contains("isPartitionKey")) f.metadata.getBoolean("isPartitionKey")
+   *
+   * getLong, getString and getDouble work the same way.
+   *
+   * Schema equality: StructField equality includes metadata, so two schemas that differ only in metadata are no longer equal.
+   * Metadata survives some operations, not all: it is kept by spark.read.schema(...) and plain selects,
+   * but can be dropped by transformations that build new columns, so read it from the schema built, not from a derived DataFrame.
+   */
+
+  private def toMetadata(obj: ConfigObject, excluded: Set[String] = Set.empty): Metadata = {
+    val builder = new MetadataBuilder()
+    obj.asScala.foreach { case (key, value) =>
+      if (!excluded.contains(key)) putValue(builder, key, value)
+    }
+    builder.build()
+  }
+
+  private def putValue(builder: MetadataBuilder, key: String, value: ConfigValue): Unit = {
+    value.valueType() match {
+      case ConfigValueType.STRING  => builder.putString(key, value.unwrapped().asInstanceOf[String])
+      case ConfigValueType.BOOLEAN => builder.putBoolean(key, value.unwrapped().asInstanceOf[Boolean])
+      case ConfigValueType.NUMBER  => putNumber(builder, key, value.unwrapped().asInstanceOf[Number])
+      case ConfigValueType.OBJECT  => builder.putMetadata(key, toMetadata(value.asInstanceOf[ConfigObject]))
+      case ConfigValueType.NULL    => builder.putNull(key)
+      case ConfigValueType.LIST    => putList(builder, key, value.asInstanceOf[ConfigList].asScala.toSeq)
+    }
+  }
+
+  private def putNumber(builder: MetadataBuilder, key: String, n: Number): Unit = n match {
+    // if n is an Integer or a Long, then putLong." It doesn't need to bind a variable,
+    // because the body uses n itself (n.longValue())
+    // n has the Java type Number. Typesafe Config's unwrapped() returns boxed Java objects such
+    // as java.lang.Integer, java.lang.Long and java.lang.Double. Scala's Int and Long types
+    // wouldn't match the boxed Java classes in a type pattern the way you'd expect, so the Java
+    // wrapper types are named explicitly.
+    case _: java.lang.Integer | _: java.lang.Long => builder.putLong(key, n.longValue())
+    case _                                        => builder.putDouble(key, n.doubleValue())
+  }
+
+  private def putList(builder: MetadataBuilder, key: String, items: Seq[ConfigValue]): Unit = {
+    def all(t: ConfigValueType) = items.forall(_.valueType() == t)
+    def isIntegral(v: ConfigValue) = v.unwrapped() match {
+      case _: java.lang.Integer | _: java.lang.Long => true
+      case _ => false
+    }
+
+    if (items.isEmpty || all(ConfigValueType.STRING)) {
+      builder.putStringArray(key, items.map(_.unwrapped().asInstanceOf[String]).toArray)
+    } else if (all(ConfigValueType.BOOLEAN)) {
+      builder.putBooleanArray(key, items.map(_.unwrapped().asInstanceOf[Boolean]).toArray)
+    } else if (all(ConfigValueType.NUMBER) && items.forall(isIntegral)) {
+      builder.putLongArray(key, items.map(_.unwrapped().asInstanceOf[Number].longValue()).toArray)
+    } else if (all(ConfigValueType.NUMBER)) {
+      builder.putDoubleArray(key, items.map(_.unwrapped().asInstanceOf[Number].doubleValue()).toArray)
+    } else if (all(ConfigValueType.OBJECT)) {
+      builder.putMetadataArray(key, items.map(v => toMetadata(v.asInstanceOf[ConfigObject])).toArray)
+    } else {
+      // Mixed types: Spark metadata arrays must be homogeneous, so store the values as strings
+      builder.putStringArray(key, items.map(_.unwrapped().toString).toArray)
+    }
+  }
 
   /**
    *
@@ -64,7 +141,11 @@ private[dw] class ConfigDwJobsCommon {
             val columnType = column.getString("colType")
             // By default, the column is nullable
             val columnIsNullable = if (!column.hasPath("isNullable")) true else column.getBoolean("isNullable")
-            StructField(columnName, CatalystSqlParser.parseDataType(columnType), columnIsNullable)
+
+            // I use column.root() rather than entrySet, because entrySet flattens nested objects
+            // into dotted paths and quotes some keys.
+            val metadata = toMetadata(column.root(), NotMetadataKeys)
+            StructField(columnName, CatalystSqlParser.parseDataType(columnType), columnIsNullable, metadata)
           }
         }
         StructType(columns)
